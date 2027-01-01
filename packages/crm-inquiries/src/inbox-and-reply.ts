@@ -16,7 +16,7 @@ const DEFAULT_SLA_MINUTES = 120
 /** D2-08 只读角色（VIEWER）对买家联系方式脱敏：隐藏邮箱域名、完整电话号码与买家公司标识 */
 function redactInquiryForViewer(inq: InquiryRecord): InquiryRecord {
   const redactedMessage = redactPiiText(inq.message).text
-  const { companyName: _redactedCompanyName, ...rest } = inq
+  const { companyName: _redactedCompanyName, shippingAddress: _redactedAddress, ...rest } = inq
   return {
     ...rest,
     buyerEmail: '***@***.***',

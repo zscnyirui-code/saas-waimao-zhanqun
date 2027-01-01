@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T16:01:24.666Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-editor-template-start-real-flow.test.ts",
+      "sha256": "c3e7a6d670b78d0a51981fd46e74448bf0ed5bbdabcfee05cffffae7c19e9b6b"
+    },
+    {
+      "path": "apps/admin/tests/adm-editor-template-start.test.ts",
+      "sha256": "84da5eadb800e68ca436984c434e3fa58e4d0af47d22db793476533d53603348"
+    },
+    {
+      "path": "apps/admin/tests/adm-editor-template-publish-real-flow.test.ts",
+      "sha256": "837b10ea845e60e19e914129edc611400cc1aae5b3e15cacab793484fb1d1909"
+    }
+  ]
+}

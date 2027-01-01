@@ -120,6 +120,13 @@ function withLiveCatalog(assembled: AssembledMerchantSitePayload, catalog: reado
           ...siteSpec.settings.header,
           nav: siteSpec.settings.header.nav.filter((item) => item.link?.kind !== 'page' || ids.has(item.link.pageId)),
         },
+        footer: {
+          ...siteSpec.settings.footer,
+          columns: siteSpec.settings.footer.columns.flatMap((column) => {
+            const links = column.links.filter((item) => item.link.kind !== 'page' || ids.has(item.link.pageId))
+            return links.length > 0 ? [{ ...column, links }] : []
+          }),
+        },
       },
     },
     buyerPages: buyerPages.catalog

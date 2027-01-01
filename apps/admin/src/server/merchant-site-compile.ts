@@ -21,24 +21,30 @@ import {
   scanFactRefs,
   type TrustLevel,
 } from '@platform/core'
+import { parseIndustry } from '@platform/core/industries'
 import type { Db, Queryable } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
 import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease, publicSpecLabel, siteChrome } from '@platform/renderer/compiler'
+import { starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { StaticReleaseDiskManifest } from '@platform/renderer/release-writer'
+import { shopListingOf } from '@platform/renderer/shop-content'
 import {
   isValidRoute,
   type Link,
   normalizeStoredDocument,
   type PageData,
   type PageType,
+  plainText,
   REQUIRED_PAGE_TYPES,
   SINGLETON_PAGE_TYPES,
   SITESPEC_SCHEMA_VERSION,
+  type SiteMotion,
   type SitePageInput,
   type SiteSettings,
+  siteMotionSchema,
   siteSettingsSchema,
   type Theme,
   type ThemeOverrides,
@@ -59,6 +65,7 @@ import { NOT_REFUSED, readLogoImage } from './brand-store.ts'
 import { type ArticleNeedingCertificate, articlesNeedingCertificate } from './certification-claims.ts'
 import { withoutClaimCitations } from './claim-stripping.ts'
 import { OWN_CLAIM_SHOWN_SQL } from './own-claim.ts'
+import { readStarterCc0Bytes } from './starter-cc0-disk.ts'
 import { assertSafeDiskTarget, writeAtomicDiskFile, writeStorefrontObjectToDisk } from './storefront-object-disk.ts'
 
 export { writeStorefrontObjectToDisk }
@@ -645,6 +652,8 @@ export interface AssembledMerchantSitePayload {
   readonly siteSpec: SiteSpec
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
+  /** What the list at /products is filled with, in the active language; absent while nothing is on sale */
+  readonly shopListing?: { readonly totalCount: number; readonly items: readonly Readonly<Record<string, unknown>>[] }
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly binaryFiles?: Readonly<Record<string, { readonly content: Uint8Array; readonly contentType: string }>>
   readonly filesOnRequest?: Readonly<Record<string, { readonly storageKey: string; readonly contentType: string }>>
@@ -886,7 +895,7 @@ function isDateUnexpiredUtc(validUntil: string | null | undefined, utcToday: str
 
 /** 将商户真实租户信息、三级分类树、人类已确认未过期的证书与事实、下载附件与 FAQ 组装为 @platform/renderer 的 BuyerPagesCompileInput */
 export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
-  const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(source.industryPack) ?? 'lighting'
   const locale: SiteLocale = source.defaultLocale && isSiteLocale(source.defaultLocale) ? source.defaultLocale : 'en'
   const utcToday = source.utcToday && ISO_DAY_RE.test(source.utcToday) ? source.utcToday : new Date().toISOString().slice(0, 10)
   const showMoq = source.showMoq !== false
@@ -1927,7 +1936,7 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
   if (rawProps.hidden === true) return null
-  const { id, _v, _variant, _style, _devices, hidden: _hidden, ...rest } = rawProps
+  const { id, _v, _variant, _style, _devices, _place, _motion, hidden: _hidden, ...rest } = rawProps
   const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
   const parsed = def ? def.props.safeParse(rest) : null
   const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
@@ -1948,6 +1957,8 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
       ...(_variant !== undefined ? { _variant } : {}),
       ...(_style !== undefined ? { _style } : {}),
       ...(_devices !== undefined ? { _devices } : {}),
+      ...(_place !== undefined ? { _place } : {}),
+      ...(_motion !== undefined ? { _motion } : {}),
     } as PageData['content'][number]['props'],
   }
 }
@@ -1976,6 +1987,66 @@ export function normalizePageDataForCompile(doc: PageData): PageData {
 function isLinkValid(link: Link | undefined, validPageIds: ReadonlySet<string>): boolean {
   if (!link) return true
   return link.kind === 'page' ? validPageIds.has(link.pageId) : true
+}
+
+/** The product list and the required pages made when the site is built, for a site without pages of its own for them. */
+export const generatedCatalogPageId = (siteId: string): string => deterministicUuid(siteId, 'catalog:/products')
+export const generatedRequiredPageId = (siteId: string, type: PageType): string => deterministicUuid(siteId, `compliance:${type}`)
+
+/** A menu can name a page made for the build. Once the site has its own page in that place, the link goes there. */
+export function menuLinkOf(siteId: string, pages: readonly SitePageInput[]): (link: Link) => Link {
+  const inPlace = new Map<string, string | undefined>([
+    [generatedCatalogPageId(siteId), pages.find((p) => p.route === '/products')?.id],
+    ...REQUIRED_PAGE_TYPES.map((type) => [generatedRequiredPageId(siteId, type), pages.find((p) => p.type === type)?.id] as const),
+  ])
+  return (link) => (link.kind === 'page' ? { ...link, pageId: inPlace.get(link.pageId) ?? link.pageId } : link)
+}
+
+type StoredMenus = { menusSaved?: unknown; header?: { nav?: unknown } | null; footer?: { columns?: unknown } | null } | null | undefined
+
+/** `menusSaved` marks menus the merchant saved in the editor: publishing no longer adds the product list to them. */
+export const hasSavedMenus = (settings: unknown): boolean => (settings as StoredMenus)?.menusSaved === true
+
+export function storedHeaderMenu(settings: unknown): SiteSettings['header']['nav'] {
+  const parsed = siteSettingsSchema.shape.header.shape.nav.safeParse((settings as StoredMenus)?.header?.nav)
+  return parsed.success ? parsed.data : []
+}
+
+export function storedFooterColumns(settings: unknown): SiteSettings['footer']['columns'] {
+  const parsed = siteSettingsSchema.shape.footer.shape.columns.safeParse((settings as StoredMenus)?.footer?.columns)
+  return parsed.success ? parsed.data : []
+}
+
+/** The animation the merchant chose for the whole site; undefined for a site that never chose. */
+export function storedMotion(settings: unknown): SiteMotion | undefined {
+  return siteMotionSchema.safeParse((settings as { motion?: unknown } | null | undefined)?.motion).data
+}
+
+/** The merchant's translation of a menu text, as long as a menu text may be; one that is no plain text is not used. */
+function menuTextTranslation(settings: unknown, locale: SiteLocale, source: string | undefined): string | undefined {
+  const text = ownTextTranslation(settings, locale, source)?.slice(0, 40).trim()
+  return text && plainText(40, 1).safeParse(text).success ? text : undefined
+}
+
+/**
+ * Today's settings with the menus and the animation of the release that is built again (a brand's site, a rollback):
+ * `released` is what it recorded. When it recorded none, what was saved since then is not shown, because no site has been
+ * published with it.
+ */
+function withReleasedChoices(settings: SiteRow['settings'], released: unknown): SiteRow['settings'] {
+  if (!settings) return settings
+  const { motion: _motion, ...unmoved } = settings as Record<string, unknown> & StoredMenus
+  const motion = storedMotion(released)
+  const kept = { ...unmoved, ...(motion ? { motion } : {}) }
+  if (!released && !hasSavedMenus(settings)) return kept
+  const { menusSaved: _saved, ...rest } = kept as typeof kept & StoredMenus
+  const from = released as StoredMenus
+  return {
+    ...rest,
+    ...(hasSavedMenus(released) ? { menusSaved: true } : {}),
+    header: { ...rest.header, nav: from?.header?.nav ?? [] },
+    footer: { ...rest.footer, columns: from?.footer?.columns ?? [] },
+  }
 }
 
 export interface ReleaseSiteRecord {
@@ -2052,11 +2123,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
    * one when it is asked for. A photo's address is then made from its storage key, not from its bytes.
    */
   readonly filesOnRequest?: boolean
+  /** For the editor canvas, which only reads the records: a starter photo file that cannot be read is logged, not fatal */
+  readonly starterFilesOptional?: boolean
   readonly storefrontTarget?: StorefrontPublishTarget | null
   /** Pages the caller puts back into the assembled site afterwards (the live home page): their photos are published too */
   readonly carriedDocs?: readonly unknown[]
   /** B3-09 brand editions / D-22 rollback: compile only these pages (page id → locale documents) instead of the current drafts */
   readonly publishedDocs?: ReadonlyMap<string, Partial<Record<SiteLocale, PageData>>>
+  /** With `publishedDocs`: the site settings that release recorded, for its menus; saved menus wait for a publish of the site */
+  readonly publishedSettings?: unknown
   /** D-86: the site as it is live now. Only `activePage` is taken from the drafts; every other page and the site settings stay */
   readonly live?: LiveSiteContent
   /** D-22 rollback / live release snapshot: override live theme (id + overrides) and brand logo snapshot */
@@ -2544,7 +2619,12 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       utcToday,
       effectiveActivePage,
       tenant: tenantRes.rows[0] ?? null,
-      site: siteRow && effectiveLive ? { ...siteRow, settings: effectiveLive.settings, locales: [...effectiveLive.locales] } : siteRow,
+      site:
+        siteRow && effectiveLive
+          ? { ...siteRow, settings: effectiveLive.settings, locales: [...effectiveLive.locales] }
+          : siteRow && params.publishedDocs
+            ? { ...siteRow, settings: withReleasedChoices(siteRow.settings, params.publishedSettings) }
+            : siteRow,
       profile: profileRes.rows[0] ?? null,
       productSetting: productSettingRes.rows[0] ?? null,
       pages: (params.publishedDocs
@@ -2594,7 +2674,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
   const locales = [...localeSet]
 
-  const industry = snapshot.tenant?.industry_pack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const industry = parseIndustry(snapshot.tenant?.industry_pack) ?? 'lighting'
   const rawThemeObj = effectiveVisualSnapshot?.theme
     ? { id: effectiveVisualSnapshot.theme.id, overrides: effectiveVisualSnapshot.theme.overrides }
     : snapshot.site?.settings && typeof snapshot.site.settings.theme === 'object' && snapshot.site.settings.theme !== null
@@ -2622,7 +2702,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
   if (effectiveActiveHomeDoc) {
     const authoredHomeId = activePageForCompile?.pageId ?? params.activeHomePageId ?? persistedHome?.id ?? null
-    const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
+    const homeId = authoredHomeId ?? generatedRequiredPageId(siteId, 'HOME')
     const rawHomeRoute = activePageForCompile?.route ?? params.activeHomeRoute
     const homeRoute = rawHomeRoute && isValidRoute(rawHomeRoute, 'HOME') ? rawHomeRoute : '/'
     authoredSpecPages.push({
@@ -2735,7 +2815,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   // 2. 自动补齐合规必需页（CONTACT / PRIVACY / TERMS / NOT_FOUND）
   for (const reqType of REQUIRED_PAGE_TYPES) {
     if (presentTypes.has(reqType)) continue
-    const candidateId = deterministicUuid(siteId, `compliance:${reqType}`)
+    const candidateId = generatedRequiredPageId(siteId, reqType)
     const pageId = usedIds.has(candidateId) ? deterministicUuid(siteId, `compliance-alt:${reqType}:${usedIds.size}`) : candidateId
     const candidates = FALLBACK_ROUTE_CANDIDATES[reqType] ?? [`/${reqType.toLowerCase().replace(/_/g, '-')}`]
     const route = candidates.find((r) => !usedRoutes.has(r)) ?? `/${reqType.toLowerCase().replace(/_/g, '-')}-${pageId.slice(0, 6)}`
@@ -2968,6 +3048,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const generatedCatalogPages: SitePageInput[] = []
   const detailRouteByProduct = new Map<string, string>()
 
+  let shopListing: AssembledMerchantSitePayload['shopListing']
   if (snapshot.products.length > 0) {
     const detailPageIdByProduct = new Map<string, string>()
 
@@ -3116,8 +3197,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       })
 
+    shopListing = { totalCount: snapshot.products.length, items: buildCatalogItemsForLocale(activeLocale) }
+
     if (!usedRoutes.has('/products')) {
-      const candidateCatalogId = deterministicUuid(siteId, 'catalog:/products')
+      const candidateCatalogId = generatedCatalogPageId(siteId)
       catalogPageId = usedIds.has(candidateCatalogId) ? deterministicUuid(siteId, `catalog-alt:${usedIds.size}`) : candidateCatalogId
       usedIds.add(catalogPageId)
       usedRoutes.add('/products')
@@ -3171,24 +3254,10 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         for (const [locKey, pageDoc] of Object.entries(rawLocales)) {
           if (!isSiteLocale(locKey) || !pageDoc) continue
           const items = buildCatalogItemsForLocale(locKey)
-          let populatedOnce = false
-          const nextContent = pageDoc.content.map((blk) => {
-            if (!populatedOnce && blk.type === 'Catalog') {
-              const bProps = blk.props as Record<string, unknown>
-              if (!Array.isArray(bProps.items) || bProps.items.length === 0) {
-                populatedOnce = true
-                return {
-                  ...blk,
-                  props: {
-                    ...blk.props,
-                    totalCount: snapshot.products.length,
-                    items,
-                  },
-                } as PageData['content'][number]
-              }
-            }
-            return blk
-          })
+          const listing = shopListingOf(pageDoc.content)
+          const nextContent = pageDoc.content.map((blk) =>
+            blk === listing ? ({ ...blk, props: { ...blk.props, totalCount: snapshot.products.length, items } } as PageData['content'][number]) : blk,
+          )
           hydratedLocales[locKey] = { ...pageDoc, content: nextContent }
         }
         pages[existingProductsIdx] = {
@@ -3229,11 +3298,11 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   ]
   // Sites generated before zh-TW had its own wording saved the Simplified built-in menu in the zh-TW slot.
   const oldZhTw: Record<string, string> = { 首页: '首頁', 产品: '產品', 公司介绍: '公司介紹', 联系我们: '聯絡我們' }
-  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it
-  const savedNav = siteSettingsSchema.shape.header.shape.nav.safeParse(
-    (snapshot.site?.settings as { header?: { nav?: unknown } } | null | undefined)?.header?.nav,
-  )
-  const nav = (savedNav.success ? savedNav.data : [])
+  // The saved navigation wins, minus links to pages that are gone; the product list built at publish time is added to it,
+  // unless the merchant saved the menu themselves
+  const menuLink = menuLinkOf(siteId, pages)
+  const nav = storedHeaderMenu(snapshot.site?.settings)
+    .map((item) => (item.link ? { ...item, link: menuLink(item.link) } : item))
     .filter((item) => !item.link || isLinkValid(item.link, validPageIds))
     .map((item) => {
       // A language added after the menu was saved has no label yet. A built-in label the merchant kept is translated with it.
@@ -3244,16 +3313,39 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       const next = traditional ? { ...label, 'zh-TW': traditional } : { ...label }
       // Menu labels the merchant wrote are translated in the languages page; built-in ones keep the built-in wording.
       for (const l of locales) {
-        const own = ownTextTranslation(snapshot.site?.settings, l, item.label.en ?? item.label['zh-CN'])
+        const own = menuTextTranslation(snapshot.site?.settings, l, item.label.en ?? item.label['zh-CN'])
         if (own && !item.label[l]) next[l] = own
         else if (kept && l === 'ar' && next.ar === next.en) next.ar = builtin.label.ar ?? next.ar
       }
       return { ...item, label: next }
     })
   const linksTo = (pageId: string) => nav.some((item) => item.link?.kind === 'page' && item.link.pageId === pageId)
-  if (catalogPageId && validPageIds.has(catalogPageId) && nav.length > 0 && nav.length < 8 && !linksTo(catalogPageId)) {
+  if (
+    !hasSavedMenus(snapshot.site?.settings) &&
+    catalogPageId &&
+    validPageIds.has(catalogPageId) &&
+    nav.length > 0 &&
+    nav.length < 8 &&
+    !linksTo(catalogPageId)
+  ) {
     nav.splice(1, 0, { label: buildLocalizedMap(locales, (l) => siteChrome(l).products), link: pageLink(catalogPageId) })
   }
+
+  // The footer columns, read like the header menu; a column with no link left is not shown
+  const footerText = (text: SiteSettings['footer']['columns'][number]['title']) => {
+    const next = { ...text }
+    for (const l of locales) {
+      const own = menuTextTranslation(snapshot.site?.settings, l, text.en ?? text['zh-CN'])
+      if (own && !next[l]) next[l] = own
+    }
+    return next
+  }
+  const footerColumns = storedFooterColumns(snapshot.site?.settings).flatMap((column) => {
+    const links = column.links
+      .map((item) => ({ label: footerText(item.label), link: menuLink(item.link) }))
+      .filter((item) => isLinkValid(item.link, validPageIds))
+    return links.length > 0 ? [{ title: footerText(column.title), links }] : []
+  })
 
   // /content/brand 的「是否在网站展示」：未公开的字段不进买家站
   const hidden = snapshot.profile?.fieldVisibility ?? {}
@@ -3280,6 +3372,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     snapshot.brandLogo && hidden.brandIdentity !== 'private' ? await readRenditionObject(snapshot.brandLogo.storage_key).catch(() => null) : null
   const logoImage = logoObject ? readLogoImage(logoObject.body) : null
 
+  const motion = storedMotion(snapshot.site?.settings)
   const settings: SiteSettings = {
     schemaVersion: SITESPEC_SCHEMA_VERSION,
     theme: {
@@ -3299,7 +3392,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       },
     },
     footer: {
-      columns: [],
+      columns: footerColumns,
       legal: {
         privacyPageId: privacyPage.id,
         termsPageId: termsPage.id,
@@ -3323,6 +3416,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       }),
     },
     analytics: {},
+    ...(motion ? { motion } : {}),
   }
 
   const assets = new Map<string, RenderAssetMeta>()
@@ -3336,6 +3430,36 @@ export async function assembleMerchantSiteSpecFromDb(params: {
       height: photo.height,
       altText: sanitizePlainText(fallbackAlt, 200),
       contentSha256: photo.actualSha256,
+    })
+  }
+
+  for (const placedId of imageAssetIds([...pages.map((p) => p.document), ...(params.carriedDocs ?? [])])) {
+    if (assets.has(placedId)) continue
+    const item = starterCc0ById(placedId)
+    if (!item) continue
+    // a check that builds no release needs no bytes, so a missing file is left for the publish and the preview to report
+    let bytes: Uint8Array | undefined
+    if (!params.filesUnread) {
+      try {
+        bytes = (await readStarterCc0Bytes(placedId))?.bytes
+      } catch (error) {
+        if (!params.starterFilesOptional) throw error
+        console.error('[canvas] starter photo left out:', error instanceof Error ? error.message : error)
+      }
+    }
+    // without bytes the address is made from the file name, as a preview's photos are from their storage keys
+    const contentSha256 = createHash('sha256')
+      .update(bytes ?? item.file)
+      .digest('hex')
+    const relPath = `assets/starter/${item.slug}.${contentSha256.slice(0, 16)}.webp`
+    if (bytes) binaryFiles[relPath] = { content: bytes, contentType: 'image/webp' }
+    assets.set(item.assetId, {
+      id: item.assetId,
+      publicPath: `/${relPath}`,
+      width: item.width,
+      height: item.height,
+      altText: sanitizePlainText(starterCc0Label(item, defaultLocale), 200),
+      contentSha256,
     })
   }
 
@@ -3774,6 +3898,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     siteSpec: { settings, pages: publishedPages },
     authoredSpecPages,
     generatedCatalogPages,
+    ...(shopListing ? { shopListing } : {}),
     assets,
     binaryFiles,
     filesOnRequest,
@@ -3878,8 +4003,10 @@ function withSiteEventsScript<F extends { readonly content: string | Uint8Array;
 }
 
 function withoutAllProductGrids(site: AssembledMerchantSitePayload['siteSpec']): AssembledMerchantSitePayload['siteSpec'] {
-  const isAllGrid = (block: { type: string; props: unknown }) =>
-    block.type === 'ProductGrid' && (block.props as { source?: { kind?: unknown } }).source?.kind === 'all'
+  const isAllGrid = (block: { type: string; props: unknown }) => {
+    const { source, examples } = block.props as { source?: { kind?: unknown }; examples?: unknown }
+    return block.type === 'ProductGrid' && source?.kind === 'all' && examples !== true
+  }
   return {
     ...site,
     pages: site.pages.map((page) => {
@@ -3967,7 +4094,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
   const onWall = new Set((assembled.buyerPages?.certificateWall ?? []).flatMap((record) => record.factIds))
   const shown = withoutClaimCitations(figured, assembled.claimOnlyFactIds ?? new Set(), onWall)
   const named = withReplacedHeadings(shown, assembled.replacedHeadings)
-  // With nothing on sale an "all products" grid would be a heading over an empty space
+  // With nothing on sale an "all products" grid would be a heading over an empty space, unless its examples stand in
   const site = excludedInEveryLanguage(assembled.buyerPages?.catalog?.products.length ? named : withoutAllProductGrids(named))
   const referencedFacts = params.confirmedFacts ?? (await loadConfirmedFactsForSiteSpec({ repos, session, siteSpec: site }))
   const confirmedFacts = new Map([...(assembled.certificateFacts ?? []), ...referencedFacts])

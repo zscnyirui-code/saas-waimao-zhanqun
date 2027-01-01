@@ -27,12 +27,15 @@ export function AiPanel({
   data,
   locale,
   onReplace,
+  refusal,
   pageId,
   lockHolderNow,
   status,
 }: {
   data: Data
   locale: EditorLocale
+  /** what to show for the issues of a refused page */
+  refusal?: (page: Data, issues: readonly string[]) => string[]
   /** false: the editor refused the change and the draft is as it was. */
   onReplace: (next: Data) => unknown
   pageId?: string
@@ -82,7 +85,8 @@ export function AiPanel({
     if (r && !r.ok && r.confirm) setRaisedTo(r.confirm.amountMicros)
     if (r) {
       setProposalNo((n) => n + 1)
-      setReview({ source, locale, result: r })
+      const result = r.ok || r.confirm || !refusal ? r : { ...r, issues: refusal(source, r.issues) }
+      setReview({ source, locale, result })
     }
   }
 

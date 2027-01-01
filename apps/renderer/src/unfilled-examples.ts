@@ -117,6 +117,9 @@ function published(type: string, props: Props, pageTitle: string, locale: SiteLo
       return keep(props, 'profiles', (profile) => SOCIAL_HOME.test(String(profile.url)))
     case 'SocialFeed':
       return keep(props, 'posts', (post) => SOCIAL_HOME.test(String(post.url)))
+    case 'Heading':
+    case 'TextRow':
+      return props.text === was.text ? null : props
     case 'StaticMap':
       return props.address === was.address ? null : props
     case 'AboutStory': {
@@ -256,16 +259,53 @@ export function hasMerchantContent(page: PageData): boolean {
   return wrote(page.content)
 }
 
+/** Questions the page editor starts a list of questions with, worded so that they can stand on a site as they are. */
+export const SAMPLE_QUESTIONS = {
+  en: {
+    list: [
+      { question: 'How do I ask for a quote?', answer: 'Fill in the inquiry form with the product, the quantity and the destination.' },
+      { question: 'I have a drawing or a photo. What do I do with it?', answer: 'Mention it in your inquiry, with a short description.' },
+    ],
+    foldOut: [
+      { question: 'What should I tell you?', answer: 'The product, the quantity and the country it goes to.' },
+      { question: 'Can I ask about a product I do not see here?', answer: 'Yes. Describe it in the inquiry form, or add a photo link.' },
+    ],
+  },
+  'zh-CN': {
+    list: [
+      { question: '怎样索取报价？', answer: '在询盘表单里填写产品、数量和目的地。' },
+      { question: '有图纸或照片怎么办？', answer: '请在询盘里说明，并简单描述。' },
+    ],
+    foldOut: [
+      { question: '需要告诉你们什么？', answer: '产品、数量和要送达的国家。' },
+      { question: '这里没有的产品可以问吗？', answer: '可以。请在询盘表单里描述它，或附上图片链接。' },
+    ],
+  },
+  'zh-TW': {
+    list: [
+      { question: '怎麼索取報價？', answer: '在詢價表單裡填寫產品、數量和目的地。' },
+      { question: '有圖面或照片怎麼辦？', answer: '請在詢價裡說明，並簡單描述。' },
+    ],
+    foldOut: [
+      { question: '需要告訴你們什麼？', answer: '產品、數量和要送達的國家。' },
+      { question: '這裡沒有的產品可以問嗎？', answer: '可以。請在詢價表單裡描述它，或附上圖片連結。' },
+    ],
+  },
+} as const
+const SAMPLES = Object.values(SAMPLE_QUESTIONS).flatMap(({ list: asked, foldOut }) => [...asked, ...foldOut])
+
 /**
  * The downloads page without the example questions it found in the site's blocks, or nothing when that leaves it empty:
- * then there is no page and no menu entry.
+ * then there is no page and no menu entry. The questions the editor starts with stay where the merchant put them, and make
+ * no second page either.
  */
 export function statedDownloadsFaq<T extends { readonly faqs?: readonly { question: string; answer: string }[]; readonly downloads?: readonly unknown[] }>(
   page: T | undefined,
 ): T | undefined {
   if (!page) return undefined
   const [example] = list(defaultsOf('Faq').items)
-  const faqs = (page.faqs ?? []).filter((faq) => faq.question !== example?.question && faq.answer !== 'Answer')
+  const started = (faq: { question: string; answer: string }) => SAMPLES.some((s) => s.question === faq.question && s.answer === faq.answer)
+  const faqs = (page.faqs ?? []).filter((faq) => faq.question !== example?.question && faq.answer !== 'Answer' && !started(faq))
   if (faqs.length === (page.faqs ?? []).length) return page
   return faqs.length || page.downloads?.length ? { ...page, faqs } : undefined
 }

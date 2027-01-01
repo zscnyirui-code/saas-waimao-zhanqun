@@ -5,6 +5,7 @@ import { AppError } from '@platform/core'
 import { z } from 'zod'
 import type { BlockRegistry } from './block.ts'
 import { type PageData, walkBlocks } from './page.ts'
+import { MAX_BLOCKS_PER_PAGE } from './primitives.ts'
 import { type PageValidation, validatePageData } from './validate.ts'
 
 const pointer = z
@@ -28,7 +29,7 @@ export type PatchOp = z.infer<typeof patchOpSchema>
  * 补丁来自模型，copy 可以把容器复制进自己，必须在构造出巨大对象之前就拦下。
  * maxDepth：套用过程中文档任何时刻的嵌套层数（对象、数组各算一层）上限，防止 structuredClone 等递归操作栈溢出。
  */
-export const SITESPEC_PATCH_LIMITS = { maxOps: 200, maxBlocks: 500, maxSerializedBytes: 1_000_000, maxDepth: 64 } as const
+export const SITESPEC_PATCH_LIMITS = { maxOps: 200, maxBlocks: MAX_BLOCKS_PER_PAGE, maxSerializedBytes: 1_000_000, maxDepth: 64 } as const
 export const patchSchema = z.array(patchOpSchema).max(SITESPEC_PATCH_LIMITS.maxOps)
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])

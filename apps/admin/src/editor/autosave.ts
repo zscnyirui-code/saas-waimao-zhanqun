@@ -4,6 +4,8 @@
 // - 版本冲突时停下来提示冲突，绝不静默覆盖；网络异常时保留待存稿，重连后 flush() 立即恢复。
 
 export const AUTOSAVE_DEBOUNCE_MS = 2000
+/** A save that has not been answered by now is not waited for any longer */
+export const HOLD_WAIT_MS = 15_000
 
 export type AutosaveSaveResult = { ok: true; draftVersion: number } | { ok: false; conflict: true; currentVersion: number } | { ok: false; issues: string[] }
 
@@ -26,7 +28,12 @@ export interface AutosaveControllerOptions<TPayload> {
 export interface AutosaveController<TPayload> {
   schedule(payload: TPayload): void
   flush(): Promise<void>
-  resetVersion(version: number): void
+  /** `saved`: what was waiting is stored as this version already */
+  resetVersion(version: number, saved?: boolean): void
+  /** For a save made beside this one: sends nothing until `resume`, and waits (not for ever) for a save on its way */
+  hold(): Promise<void>
+  /** `unsaved`: what that save left to be stored, or null */
+  resume(unsaved: TPayload | null): void
   getState(): AutosaveState
   getVersion(): number
   dispose(): void
@@ -44,6 +51,9 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
   let timer: ReturnType<typeof setTimeout> | null = null
   let inFlight: Promise<void> | null = null
   let disposed = false
+  let held = false
+  // the save whose answer counts; one that was given up is not listened to
+  let sent = 0
 
   const emit = (next: AutosaveState): void => {
     state = next
@@ -59,7 +69,7 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
 
   const armTimer = (): void => {
     clearTimer()
-    if (disposed || pending === null) return
+    if (disposed || held || pending === null) return
     timer = setTimeout(() => {
       timer = null
       void runSave()
@@ -67,18 +77,19 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
   }
 
   const runSave = async (): Promise<void> => {
-    if (disposed || inFlight !== null || pending === null) return
+    if (disposed || held || inFlight !== null || pending === null) return
     if (state.kind === 'conflict') return
 
     const payload = pending
     pending = null
     const baseVersion = version
     emit({ kind: 'saving', version })
+    const mine = ++sent
 
     const work = (async (): Promise<void> => {
       try {
         const res = await opts.save(payload, baseVersion)
-        if (disposed) return
+        if (disposed || mine !== sent) return
         if (res.ok) {
           version = res.draftVersion
           // 回执只确认本次提交；排队中的新修改还没有保存。
@@ -93,11 +104,11 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
           emit({ kind: 'error', version, message: res.issues.join('; ') || 'save failed' })
         }
       } catch (e) {
-        if (disposed) return
+        if (disposed || mine !== sent) return
         if (pending === null) pending = payload
         emit({ kind: 'error', version, message: e instanceof Error ? e.message : String(e) })
       } finally {
-        inFlight = null
+        if (mine === sent) inFlight = null
       }
     })()
 
@@ -123,10 +134,36 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
         await runSave()
       }
     },
-    resetVersion(nextVersion) {
+    resetVersion(nextVersion, saved) {
       version = nextVersion
+      if (saved) {
+        pending = null
+        // a save that is still unanswered was made from an older version: it has nothing more to say
+        sent++
+        inFlight = null
+      }
       clearTimer()
       emit({ kind: 'idle', version })
+    },
+    async hold() {
+      held = true
+      clearTimer()
+      if (inFlight === null) return
+      let limit: ReturnType<typeof setTimeout> | undefined
+      await Promise.race([inFlight, new Promise<void>((done) => (limit = setTimeout(done, HOLD_WAIT_MS)))])
+      clearTimeout(limit)
+    },
+    resume(unsaved) {
+      held = false
+      pending = unsaved
+      // after a conflict nothing is sent by itself
+      if (disposed || state.kind === 'conflict' || inFlight !== null) return
+      if (unsaved === null) {
+        if (state.kind !== 'saved') emit({ kind: 'idle', version })
+        return
+      }
+      emit({ kind: 'dirty', version })
+      armTimer()
     },
     getState() {
       return state

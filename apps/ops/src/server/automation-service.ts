@@ -10,6 +10,13 @@ const INDUSTRY_PACKS: Readonly<Record<AutomationIndustryCode, readonly string[]>
   lighting: ['lighting'],
   appliances: ['appliances', 'appliance', 'small_appliance'],
   machinery: ['machinery'],
+  furniture: ['furniture'],
+  textiles: ['textiles'],
+  electronics: ['electronics'],
+  beauty_personal_care: ['beauty_personal_care'],
+  building_materials: ['building_materials'],
+  auto_parts: ['auto_parts'],
+  packaging: ['packaging'],
   hardware: ['hardware'],
 }
 
@@ -135,7 +142,8 @@ export async function pauseAutomation({ staff, db, body }: OpsWriteContext) {
   const scope = body.scope
   const target = typeof body.targetIdentifier === 'string' ? body.targetIdentifier : ''
   if (scope !== 'PLATFORM' && scope !== 'INDUSTRY' && scope !== 'TENANT') throw new AppError('invalid_input', 'Unknown scope')
-  const packs = scope === 'INDUSTRY' ? INDUSTRY_PACKS[target as AutomationIndustryCode] : undefined
+  // own keys only: "constructor" is not a trade
+  const packs = scope === 'INDUSTRY' && Object.hasOwn(INDUSTRY_PACKS, target) ? INDUSTRY_PACKS[target as AutomationIndustryCode] : undefined
   if (scope === 'INDUSTRY' && !packs) throw new AppError('invalid_input', 'Unknown industry')
 
   return db.asPlatform({ staffId: staff.staffId, reason: 'ops automation pause' }, async (tx) => {

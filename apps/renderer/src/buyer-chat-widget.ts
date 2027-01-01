@@ -4,6 +4,8 @@
 
 import { createHash } from 'node:crypto'
 import type { SiteLocale } from '@platform/core'
+import { limitInquiryFields, REFUSED_FIELD_JS } from './inquiry-field-limits.ts'
+import { CHAT_LAUNCHER_CSS } from './storefront-css.ts'
 
 export interface BuyerChatWidgetAssets {
   readonly cssPath: string
@@ -135,9 +137,7 @@ function escapeHtml(value: string): string {
 }
 
 const BUYER_CHAT_WIDGET_CSS = [
-  '.block-chat-launcher .chat-launcher-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }',
-  '.block-chat-launcher .chat-launcher-copy { max-width: 40rem; }',
-  '.block-chat-launcher .chat-launcher-copy p { margin: 0.35rem 0 0; color: var(--color-text-muted); }',
+  ...CHAT_LAUNCHER_CSS,
   '.buyer-chat-fab { position: fixed; inset-inline-end: 1.25rem; inset-block-end: 1.25rem; z-index: 30; min-block-size: 48px; padding: 0.7rem 1.2rem; border-radius: 999px; border: 1px solid transparent; background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22); }',
   '.buyer-chat-fab:hover { filter: brightness(1.06); }',
   'dialog.buyer-chat-dialog { width: min(100% - 1.5rem, 26rem); max-height: min(85dvh, 42rem); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); color: var(--color-text); box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28); }',
@@ -172,6 +172,7 @@ const BUYER_CHAT_WIDGET_CSS = [
 const BUYER_CHAT_WIDGET_JS = [
   '(function () {',
   '  "use strict";',
+  `  ${REFUSED_FIELD_JS}`,
   '  document.querySelectorAll("[data-buyer-chat-widget]").forEach(function (root) {',
   '    var dialog = root.querySelector("dialog");',
   '    if (!dialog) return;',
@@ -441,7 +442,7 @@ const BUYER_CHAT_WIDGET_JS = [
   '            }',
   '            if (!result.ok || !validStatus || !refId) {',
   '              if (leadStatus) {',
-  '                leadStatus.textContent = root.getAttribute(tsBox && result.status === 403 ? "data-msg-turnstile-failed" : "data-msg-lead-error") || "Error";',
+  '                leadStatus.textContent = refusedField(leadForm, result.data) || root.getAttribute(tsBox && result.status === 403 ? "data-msg-turnstile-failed" : "data-msg-lead-error") || "Error";',
   '                if (typeof leadStatus.removeAttribute === "function") leadStatus.removeAttribute("data-inquiry-id");',
   '              }',
   '              return;',
@@ -498,49 +499,51 @@ export function renderBuyerChatWidgetHtml(params: RenderBuyerChatWidgetParams): 
   const welcomeText = params.welcomeMessage?.trim() || copy.welcomeMessage
   const factsJson = JSON.stringify((params.publishedFactsSummary ?? []).slice(0, 20))
 
-  return [
-    `<div class="buyer-chat-root" data-buyer-chat-widget="true" data-locale="${escapeHtml(params.locale)}" data-published-facts="${escapeHtml(factsJson)}" data-msg-sending="${escapeHtml(copy.sendingStatus)}" data-msg-network="${escapeHtml(copy.networkError)}" data-msg-lead-invalid="${escapeHtml(copy.leadValidationError)}" data-msg-lead-success="${escapeHtml(copy.leadSuccessPrefix)}" data-msg-lead-error="${escapeHtml(copy.leadSubmitError)}" data-msg-lead-network="${escapeHtml(copy.leadNetworkError)}" data-msg-turnstile-required="${escapeHtml(copy.leadTurnstileRequired)}" data-msg-turnstile-failed="${escapeHtml(copy.leadTurnstileFailed)}">`,
-    `<button type="button" class="buyer-chat-fab" data-chat-open="true" command="show-modal" commandfor="buyer-chat-dialog">${escapeHtml(launcherText)}</button>`,
-    `<dialog id="buyer-chat-dialog" class="buyer-chat-dialog" aria-labelledby="buyer-chat-title" closedby="any">`,
-    `<div class="buyer-chat-header">`,
-    `<h2 id="buyer-chat-title">${escapeHtml(copy.dialogTitle)}</h2>`,
-    `<button type="button" class="buyer-chat-close" data-chat-close="true" command="close" commandfor="buyer-chat-dialog" aria-label="${escapeHtml(copy.closeLabel)}">&times;</button>`,
-    `</div>`,
-    `<p class="buyer-chat-disclosure" data-ai-disclosure="true">${escapeHtml(copy.aiDisclosure)}</p>`,
-    `<div class="buyer-chat-body">`,
-    `<div class="buyer-chat-messages" data-chat-messages="true" role="log" aria-live="polite">`,
-    `<p class="buyer-chat-msg buyer-chat-msg-assistant" data-chat-welcome="true">${escapeHtml(welcomeText)}</p>`,
-    `</div>`,
-    `<p class="buyer-chat-handoff" data-chat-handoff="true" role="status" aria-live="polite" hidden>${escapeHtml(copy.handoffNotice)}</p>`,
-    `<section class="buyer-chat-lead" data-chat-lead-section="true" hidden>`,
-    `<h3>${escapeHtml(copy.leadHeading)}</h3>`,
-    `<form method="post" action="/_api/inquiry" data-chat-lead-form="true" novalidate>`,
-    `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-name">${escapeHtml(copy.leadNameLabel)} <span aria-hidden="true">*</span></label><input id="buyer-chat-lead-name" name="buyerName" type="text" required autocomplete="name"></div>`,
-    `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-email">${escapeHtml(copy.leadEmailLabel)} <span aria-hidden="true">*</span></label><input id="buyer-chat-lead-email" name="buyerEmail" type="email" required autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false"></div>`,
-    `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-company">${escapeHtml(copy.leadCompanyLabel)}</label><input id="buyer-chat-lead-company" name="companyName" type="text" autocomplete="organization"></div>`,
-    `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-message">${escapeHtml(copy.leadMessageLabel)} <span aria-hidden="true">*</span></label><textarea id="buyer-chat-lead-message" name="message" rows="3" required></textarea></div>`,
-    `<label class="buyer-chat-consent" for="buyer-chat-lead-consent"><input id="buyer-chat-lead-consent" name="consent" type="checkbox" required><span>${escapeHtml(copy.leadConsentLabel)}</span></label>`,
-    // 与站内询盘表单同一个站点密钥；没配密钥就不放组件
-    params.turnstileSiteKey
-      ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(params.turnstileSiteKey)}" data-turnstile-container="true" data-size="flexible"></div>`
-      : '',
-    `<button type="submit" class="btn btn-primary" data-lead-submit="true">${escapeHtml(copy.leadSubmitButton)}</button>`,
-    `<p class="buyer-chat-status" data-lead-status="true" role="status" aria-live="polite"></p>`,
-    `</form>`,
-    `</section>`,
-    `</div>`,
-    `<div class="buyer-chat-footer">`,
-    params.turnstileSiteKey
-      ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(params.turnstileSiteKey)}" data-turnstile-container="true" data-chat-start-check="true" data-size="flexible"></div>`
-      : '',
-    `<form class="buyer-chat-form" data-chat-form="true" novalidate>`,
-    `<label class="sr-only" for="buyer-chat-input">${escapeHtml(copy.inputLabel)}</label>`,
-    `<input id="buyer-chat-input" name="visitorMessage" data-chat-input="true" type="text" placeholder="${escapeHtml(copy.inputPlaceholder)}" autocomplete="off" autofocus required>`,
-    `<button type="submit" class="btn btn-primary" data-chat-send="true">${escapeHtml(copy.sendButton)}</button>`,
-    `</form>`,
-    `<p class="buyer-chat-status" data-chat-status="true" role="status" aria-live="polite"></p>`,
-    `</div>`,
-    `</dialog>`,
-    `</div>`,
-  ].join('\n')
+  return limitInquiryFields(
+    [
+      `<div class="buyer-chat-root" data-buyer-chat-widget="true" data-locale="${escapeHtml(params.locale)}" data-published-facts="${escapeHtml(factsJson)}" data-msg-sending="${escapeHtml(copy.sendingStatus)}" data-msg-network="${escapeHtml(copy.networkError)}" data-msg-lead-invalid="${escapeHtml(copy.leadValidationError)}" data-msg-lead-success="${escapeHtml(copy.leadSuccessPrefix)}" data-msg-lead-error="${escapeHtml(copy.leadSubmitError)}" data-msg-lead-network="${escapeHtml(copy.leadNetworkError)}" data-msg-turnstile-required="${escapeHtml(copy.leadTurnstileRequired)}" data-msg-turnstile-failed="${escapeHtml(copy.leadTurnstileFailed)}">`,
+      `<button type="button" class="buyer-chat-fab" data-chat-open="true" command="show-modal" commandfor="buyer-chat-dialog">${escapeHtml(launcherText)}</button>`,
+      `<dialog id="buyer-chat-dialog" class="buyer-chat-dialog" aria-labelledby="buyer-chat-title" closedby="any">`,
+      `<div class="buyer-chat-header">`,
+      `<h2 id="buyer-chat-title">${escapeHtml(copy.dialogTitle)}</h2>`,
+      `<button type="button" class="buyer-chat-close" data-chat-close="true" command="close" commandfor="buyer-chat-dialog" aria-label="${escapeHtml(copy.closeLabel)}">&times;</button>`,
+      `</div>`,
+      `<p class="buyer-chat-disclosure" data-ai-disclosure="true">${escapeHtml(copy.aiDisclosure)}</p>`,
+      `<div class="buyer-chat-body">`,
+      `<div class="buyer-chat-messages" data-chat-messages="true" role="log" aria-live="polite">`,
+      `<p class="buyer-chat-msg buyer-chat-msg-assistant" data-chat-welcome="true">${escapeHtml(welcomeText)}</p>`,
+      `</div>`,
+      `<p class="buyer-chat-handoff" data-chat-handoff="true" role="status" aria-live="polite" hidden>${escapeHtml(copy.handoffNotice)}</p>`,
+      `<section class="buyer-chat-lead" data-chat-lead-section="true" hidden>`,
+      `<h3>${escapeHtml(copy.leadHeading)}</h3>`,
+      `<form method="post" action="/_api/inquiry" data-chat-lead-form="true" novalidate>`,
+      `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-name">${escapeHtml(copy.leadNameLabel)} <span aria-hidden="true">*</span></label><input id="buyer-chat-lead-name" name="buyerName" type="text" required autocomplete="name"></div>`,
+      `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-email">${escapeHtml(copy.leadEmailLabel)} <span aria-hidden="true">*</span></label><input id="buyer-chat-lead-email" name="buyerEmail" type="email" required autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false"></div>`,
+      `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-company">${escapeHtml(copy.leadCompanyLabel)}</label><input id="buyer-chat-lead-company" name="companyName" type="text" autocomplete="organization"></div>`,
+      `<div class="buyer-chat-lead-field"><label for="buyer-chat-lead-message">${escapeHtml(copy.leadMessageLabel)} <span aria-hidden="true">*</span></label><textarea id="buyer-chat-lead-message" name="message" rows="3" required></textarea></div>`,
+      `<label class="buyer-chat-consent" for="buyer-chat-lead-consent"><input id="buyer-chat-lead-consent" name="consent" type="checkbox" required><span>${escapeHtml(copy.leadConsentLabel)}</span></label>`,
+      // 与站内询盘表单同一个站点密钥；没配密钥就不放组件
+      params.turnstileSiteKey
+        ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(params.turnstileSiteKey)}" data-turnstile-container="true" data-size="flexible"></div>`
+        : '',
+      `<button type="submit" class="btn btn-primary" data-lead-submit="true">${escapeHtml(copy.leadSubmitButton)}</button>`,
+      `<p class="buyer-chat-status" data-lead-status="true" role="status" aria-live="polite"></p>`,
+      `</form>`,
+      `</section>`,
+      `</div>`,
+      `<div class="buyer-chat-footer">`,
+      params.turnstileSiteKey
+        ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(params.turnstileSiteKey)}" data-turnstile-container="true" data-chat-start-check="true" data-size="flexible"></div>`
+        : '',
+      `<form class="buyer-chat-form" data-chat-form="true" novalidate>`,
+      `<label class="sr-only" for="buyer-chat-input">${escapeHtml(copy.inputLabel)}</label>`,
+      `<input id="buyer-chat-input" name="visitorMessage" data-chat-input="true" type="text" placeholder="${escapeHtml(copy.inputPlaceholder)}" autocomplete="off" autofocus required>`,
+      `<button type="submit" class="btn btn-primary" data-chat-send="true">${escapeHtml(copy.sendButton)}</button>`,
+      `</form>`,
+      `<p class="buyer-chat-status" data-chat-status="true" role="status" aria-live="polite"></p>`,
+      `</div>`,
+      `</dialog>`,
+      `</div>`,
+    ].join('\n'),
+  )
 }

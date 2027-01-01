@@ -134,6 +134,8 @@ export const ProductGallery = defineBlock({
     title: plainText(80).optional(),
     layout: z.enum(['thumbnails', 'grid', 'carousel']),
     images: z.array(imageSchema).max(16),
+    /** Added from the library: the pictures stand side by side */
+    examples: z.boolean().optional(),
   }),
   defaults: { layout: 'thumbnails', images: [] },
   requires: ['products'],
@@ -193,6 +195,10 @@ export const RelatedProducts = defineBlock({
     title: plainText(80, 1),
     limit: z.number().int().min(1).max(12),
     productIds: z.array(idSchema).max(12),
+    /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
+    examples: z.boolean().optional(),
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
+    examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: { title: 'Related Products', limit: 4, productIds: [] },
   requires: ['products'],
@@ -253,6 +259,8 @@ export const FactoryGallery = defineBlock({
         }),
       )
       .max(24),
+    /** Added from the library: the pictures stand side by side */
+    examples: z.boolean().optional(),
   }),
   defaults: { layout: 'grid', items: [] },
   requires: ['factory_photos'],
@@ -265,6 +273,7 @@ export const CompanyTimeline = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '发展历程', en: 'Company timeline' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'year-line', 'milestones']).optional(),
     title: plainText(80, 1),
     milestones: z
       .array(
@@ -285,6 +294,7 @@ export const CustomerLogos = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '客户标志', en: 'Customer logos' },
   props: z.strictObject({
+    look: z.enum(['plain-list', 'logo-tiles', 'logo-row']).optional(),
     title: plainText(80).optional(),
     items: z
       .array(
@@ -295,6 +305,8 @@ export const CustomerLogos = defineBlock({
         }),
       )
       .max(24),
+    /** Added from the library: the pictures stand side by side */
+    examples: z.boolean().optional(),
   }),
   defaults: { items: [] },
   requires: ['customer_logo_consent'],
@@ -306,6 +318,7 @@ export const Testimonials = defineBlock({
   group: 'trust',
   label: { 'zh-CN': '客户评价', en: 'Testimonials' },
   props: z.strictObject({
+    look: z.enum(['cards', 'lead-quote', 'quote-list']).optional(),
     title: plainText(80).optional(),
     items: z
       .array(
@@ -480,6 +493,11 @@ export const ArticleList = defineBlock({
     columns: z.union([z.literal(2), z.literal(3)]),
     limit: z.number().int().min(1).max(24),
     showDate: z.boolean(),
+    /** Articles the merchant lists by hand */
+    items: z
+      .array(z.strictObject({ title: plainText(120, 1), summary: plainText(300).optional(), image: imageSchema.optional(), link: linkSchema.optional() }))
+      .max(24)
+      .optional(),
   }),
   defaults: { title: 'Industry Insights', columns: 3, limit: 6, showDate: true },
   variants: ['card-grid', 'featured', 'list', 'article'],
@@ -511,6 +529,7 @@ export const AboutStory = defineBlock({
   group: 'company',
   label: { 'zh-CN': '关于我们', en: 'About story' },
   props: z.strictObject({
+    look: z.enum(['stacked', 'picture-beside', 'summary-beside']).optional(),
     title: plainText(80, 1),
     summary: textOrFact(400, 1),
     story: richTextSchema,
@@ -963,6 +982,10 @@ export const Catalog = defineBlock({
     totalPages: z.number().int().min(1).max(1000).optional(),
     suggestions: z.array(plainText(50, 1)).max(8),
     emptyAction: button.optional(),
+    /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
+    examples: z.boolean().optional(),
+    /** Photos on those example cards in place of the drawings; set when a design is taken, and changed in the editor while the samples are shown */
+    examplePictures: z.array(imageSchema).max(4).optional(),
   }),
   defaults: {
     filterGroups: [],
@@ -1000,6 +1023,8 @@ export const GlobalTrade = defineBlock({
     videoPoster: imageSchema.optional(),
     action: button.optional(),
     consentText: plainText(400).optional(),
+    /** Added from the library: plainly marked examples stand in for what only the shop's records and confirmed facts can fill */
+    examples: z.boolean().optional(),
   }),
   defaults: {
     title: 'Global Trade Capabilities',
@@ -1109,6 +1134,64 @@ export const ChatLauncher = defineBlock({
 })
 
 // Unused exports check: keep icon/button/factOnly/embedSchema cleanly available if needed
+// ---------------------------------------------------------------- 原子组件 (content: +4)：单件内容，可在 Section / Columns / Grid 里自由组合
+
+const atomAlign = z.enum(['start', 'center', 'end'])
+
+export const Heading = defineBlock({
+  type: 'Heading',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '标题', en: 'Heading' },
+  props: z.strictObject({
+    text: plainText(120, 1),
+    /** 一级标题留给主视觉和页面标题 */
+    level: z.enum(['h2', 'h3', 'h4']),
+    align: atomAlign,
+  }),
+  defaults: { text: 'Heading', level: 'h2', align: 'start' },
+})
+
+export const Button = defineBlock({
+  type: 'Button',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '按钮', en: 'Button' },
+  props: z.strictObject({
+    action: button,
+    style: z.enum(['primary', 'secondary', 'accent']),
+    align: atomAlign,
+  }),
+  defaults: { action: { label: 'Contact us', link: { kind: 'inquiry' } }, style: 'primary', align: 'start' },
+})
+
+export const Icon = defineBlock({
+  type: 'Icon',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '图标', en: 'Icon' },
+  props: z.strictObject({
+    icon,
+    size: z.enum(['sm', 'md', 'lg']),
+    align: atomAlign,
+  }),
+  defaults: { icon: 'badge-check', size: 'md', align: 'start' },
+})
+
+export const TextRow = defineBlock({
+  type: 'TextRow',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '文本行', en: 'Text row' },
+  props: z.strictObject({
+    text: textOrFact(300, 1),
+    /** 文字前面的图标 */
+    icon: z.enum(['none', ...ICONS]),
+    align: atomAlign,
+  }),
+  defaults: { text: 'Text', icon: 'none', align: 'start' },
+})
+
 export type ExtendedBlockPrimitives = {
   icon: z.infer<typeof icon>
   button: z.infer<typeof button>
@@ -1164,6 +1247,10 @@ export const EXTENDED_BLOCKS: readonly BlockDefinition[] = [
   OverlayPanel,
   Showcase,
   ChatLauncher,
+  Heading,
+  Button,
+  Icon,
+  TextRow,
 ] as unknown as readonly BlockDefinition[]
 
 export const ALL_BLOCKS: readonly BlockDefinition[] = [...CORE_BLOCKS, ...EXTENDED_BLOCKS]

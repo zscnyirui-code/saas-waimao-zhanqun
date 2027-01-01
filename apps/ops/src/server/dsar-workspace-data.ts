@@ -32,7 +32,7 @@ const SECTIONS: Readonly<Record<string, readonly [columns: string, from: string,
   customerCompanies: ['id, name, email_domain, website, country, tags, source, created_at', 'company'],
   customers: ['id, company_id, name, email, phone, country, language, time_zone, job_title, tags, source, created_at', 'contact'],
   inquiries: [
-    'id, channel, buyer_name, buyer_email, buyer_phone, buyer_company, buyer_country, buyer_website, language, subject, message, status, contact_id, received_at, first_replied_at, consent, tags, is_test',
+    'id, channel, buyer_name, buyer_email, buyer_phone, buyer_company, buyer_country, buyer_website, shipping_address, preferred_call_time, language, subject, message, status, contact_id, received_at, first_replied_at, consent, tags, is_test',
     'inquiry',
   ],
   inquiryItems: ['id, inquiry_id, product_id, product_name, quantity, unit, note, position', 'inquiry_item'],

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T15:58:09.393Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-section-catalog.test.ts",
+      "sha256": "f62d19a4fe7762098e3b658ff1f05c93551f4c17e060b4bd65faadf1dbbf69cc"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-library.test.ts",
+      "sha256": "ee7feb8523972d48c554839e3c57e8fa46daaca1cba657bef2c6d4ade7ad1fea"
+    },
+    {
+      "path": "apps/admin/tests/adm-editor-saved-combinations-count.test.ts",
+      "sha256": "66a66d4633a9e0d436534e30bc85eacc8c54ee584772acecfc34993ad79558b1"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-samples-real-flow.test.ts",
+      "sha256": "aa02eb519f08209b0717c071e7a9f78442a0e090784cdce87a004cae11543add"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-drawn-as-stored.test.ts",
+      "sha256": "3a6650cb42494c429944e4f3d383b8b14d8c0a9b749995142e90cdd5ba695623"
+    },
+    {
+      "path": "apps/admin/tests/c3-all-sections-publish-as-inserted.test.ts",
+      "sha256": "8f8139763af2286347c41e322249aef356311d5c95ac95b425f5a2f73ac404ce"
+    },
+    {
+      "path": "apps/renderer/tests/c3-example-content.test.ts",
+      "sha256": "ce908cb8def6a7c972df660afbd0f13963fb834baf50b31c346f19f55b25b8dc"
+    },
+    {
+      "path": "apps/renderer/tests/c3-canvas-section-styles.test.ts",
+      "sha256": "bd618095e361df509c76ea9c04da1de05a396f123e1534118fdfeb89f68306b9"
+    },
+    {
+      "path": "apps/admin/tests/c3-canvas-shop-content.test.ts",
+      "sha256": "207a1f4989949ebd08d5b9be37bb5aba32fdf4642536a02c869867c6fc979e04"
+    }
+  ]
+}

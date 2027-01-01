@@ -5,7 +5,15 @@ import { readMemberTenantState } from '@platform/db-repositories/member-tenant-s
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { normalizeStoredDocument, normalizeStoredPage, type PageData, TEMPLATE_PAGE_TYPES } from '@platform/sitespec'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '../editor/puck-data.ts'
+import {
+  assertFactBindingsUnchanged,
+  assertRequiredBlocksKept,
+  earlierLists,
+  type FactBinding,
+  fromPuckData,
+  type ListPlace,
+  restorableListOf,
+} from '../editor/puck-data.ts'
 import { namedPictures, namesDeletedPicture } from './asset-uses.ts'
 import { recordLoadedPageSiteSettings } from './site-theme.ts'
 
@@ -42,6 +50,8 @@ export type SaveDraftInput = {
   data: unknown
   requiredBlockIds: readonly string[]
   uiLocale?: EnabledAdminLocale
+  /** Stored because Preview was pressed: such versions are cleared again (migration 1450) */
+  forPreview?: boolean
 }
 // 自定义页的必需区块只从事务内锁定的旧稿提取；不采用请求内容或首页的区块清单。
 type CustomDraftInput = Omit<SaveDraftInput, 'requiredBlockIds'> & {
@@ -199,11 +209,18 @@ export async function loadPageDraft(
   })
 }
 
-export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
-  const saved = await tx.query<{ id: string }>(
-    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
-    [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
-  )
+export async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc, forPreview = false): Promise<void> {
+  const saved = forPreview
+    ? await tx.query<{ id: string }>(
+        `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id, for_preview)
+         VALUES ($1, $2, $3, $4::jsonb, 'USER', $5, TRUE) RETURNING id`,
+        [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+      )
+    : await tx.query<{ id: string }>(
+        `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id)
+         VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
+        [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+      )
   // B3-01 待同步的依据：只登记本租户企业档案的五项数字，不替其他域重建引用。
   // 每个新版本都是独立、不可变的一份完整文档；多语言位置相对于这份文档的根，不覆盖旧版本。
   const refs = scanFactRefs(doc).refs
@@ -290,6 +307,83 @@ export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
 
+/** How far back a deleted entry can be brought back: this many characters of lists are read at most, for all of one save */
+const HISTORY_LIMIT = 4_000_000
+/** and no more than this many versions are looked at, since the page stays locked meanwhile */
+const HISTORY_VERSIONS = 200
+
+/**
+ * Reads one list as the stored versions of this page in this language have it, newest first and one at a time, so that a long
+ * history neither comes into memory at once nor stops the process while it is looked at.
+ */
+async function readEarlierLists(
+  tx: Tx,
+  where: { tenantId: string; pageId: string; locale: string },
+  list: ListPlace,
+  take: (list: unknown) => boolean,
+  used: { characters: number; versions: number },
+): Promise<void> {
+  let below = 2_147_483_647
+  while (used.characters < HISTORY_LIMIT && used.versions < HISTORY_VERSIONS) {
+    used.versions += 1
+    const found = await tx.query<{ version: number; list: string | null }>(
+      `SELECT version, (jsonb_path_query_first(data->'locales'->$3::text, '$.** ? (@.props.id == $id && @.type == $type).props',
+                jsonb_build_object('id', $4::text, 'type', $5::text)) -> $6::text)::text AS list
+         FROM page_version WHERE tenant_id = $1 AND page_id = $2 AND version < $7 ORDER BY version DESC LIMIT 1`,
+      [where.tenantId, where.pageId, where.locale, list.blockId, list.type, list.propKey, below],
+    )
+    const row = found.rows[0]
+    if (!row) return
+    below = row.version
+    if (row.list === null) continue
+    used.characters += row.list.length
+    if (take(JSON.parse(row.list))) return
+  }
+}
+
+/** The facts stay where they are; a deleted entry may come back with its own, which only then asks the history */
+async function assertFactsKept(tx: Tx, where: { tenantId: string; pageId: string; locale: string }, old: PageData, next: PageData): Promise<void> {
+  const bindings = bindingsOf(old)
+  const earlier = new Map<string, readonly unknown[]>()
+  const history = (blockId: string, propKey: string) => earlier.get(JSON.stringify([blockId, propKey])) ?? []
+  const used = { characters: 0, versions: 0 }
+  for (;;) {
+    try {
+      assertFactBindingsUnchanged(old, next, bindings, { history })
+      return
+    } catch (e) {
+      const list = restorableListOf(e)
+      const key = list ? JSON.stringify([list.blockId, list.propKey]) : ''
+      if (!list || earlier.has(key)) throw e
+      const { needed, take } = earlierLists(old, next, list)
+      await readEarlierLists(tx, where, list, take, used)
+      earlier.set(key, needed)
+    }
+  }
+}
+
+const CLEARING_LIMIT = '2s'
+const setLimits = (tx: Tx, statement: string, lock: string) =>
+  tx.query(`SELECT set_config('statement_timeout', $1, true), set_config('lock_timeout', $2, true)`, [statement, lock])
+
+/** Migration 1450. Housekeeping must not cost the merchant the save it follows, nor keep it waiting. */
+async function clearOldPreviews(tx: Tx): Promise<void> {
+  const before = (
+    await tx.query<{ statement: string; lock: string }>(`SELECT current_setting('statement_timeout') AS statement, current_setting('lock_timeout') AS lock`)
+  ).rows[0]
+  // rolling back to here gives the earlier limits back by itself; after success they are set back
+  await tx.query('SAVEPOINT clear_previews')
+  try {
+    await setLimits(tx, CLEARING_LIMIT, CLEARING_LIMIT)
+    await tx.query('SELECT c3_clear_preview_versions()')
+    if (before) await setLimits(tx, before.statement, before.lock)
+    await tx.query('RELEASE SAVEPOINT clear_previews')
+  } catch (e) {
+    await tx.query('ROLLBACK TO SAVEPOINT clear_previews')
+    console.error('[editor] old preview versions could not be cleared:', (e as { code?: string }).code, (e as Error).message)
+  }
+}
+
 const isVersionConflict = (e: unknown): boolean => {
   const x = e as { code?: string; message?: string } | null
   return x?.code === '23514' && typeof x.message === 'string' && x.message.includes('版本冲突')
@@ -330,7 +424,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
       }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
-      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY)
+      const parsed = fromPuckData(input.data, FULL_BLOCK_REGISTRY, input.uiLocale)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
       const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
       if (factIssues.length > 0) return { ok: false, issues: factIssues }
@@ -341,7 +435,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       if (old) {
         const issues: string[] = []
         try {
-          assertFactBindingsUnchanged(old, parsed.page, bindingsOf(old))
+          await assertFactsKept(tx, { tenantId: session.tenantId, pageId: input.pageId, locale: input.locale }, old, parsed.page)
         } catch (e) {
           issues.push(e instanceof AppError ? e.message : String(e))
         }
@@ -373,8 +467,9 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         input.pageId,
         session.tenantId,
       ])
-      await insertVersion(tx, session, input.pageId, next, doc)
+      await insertVersion(tx, session, input.pageId, next, doc, input.forPreview)
       await markTranslationsStale(tx, session.tenantId, input.pageId, input.locale, old, parsed.page)
+      await clearOldPreviews(tx)
       return { ok: true, draftVersion: next }
     })
   } catch (e) {

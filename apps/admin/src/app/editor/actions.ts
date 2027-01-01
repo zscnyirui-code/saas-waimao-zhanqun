@@ -22,6 +22,7 @@ import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer
 import { getDb } from '@/server/db'
 import { getEditLockStatus } from '@/server/editor-lifecycle'
 import { preflightEditorPublish } from '@/server/editor-publish'
+import { draftState, fontsInside, selfContained, selfContainedWithPhotos, storedPageVersion } from '@/server/editor-saved-preview'
 import { savedInquiryForm, withoutHiddenFields } from '@/server/inquiry-form-compile'
 import {
   assembleMerchantSiteSpecFromDb,
@@ -35,7 +36,8 @@ import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 import { executeEditorAtomicPublish, type PublishReleaseResult } from './static-root-publish'
 
-export type PreviewResult = { ok: true; html: string } | { ok: false; message: string }
+/** version: the stored version of the page that is drawn; older: a newer one has been stored since */
+export type PreviewResult = { ok: true; html: string; version?: number; older?: boolean } | { ok: false; message: string }
 export type ThemeColors = { primary: string; accent: string; background: string; surface: string; text: string; textMuted: string; onPrimary: string }
 export type ThemeEditActionResult =
   | { ok: true; overrides: ThemeOverrides; colors: ThemeColors; fonts: { heading: string; body: string }; contrast: ContrastProblem[] }
@@ -154,12 +156,22 @@ async function resolveTenantSiteLocales(
   }
 }
 
-/** 预览：库里有真实商户站点时按商户自身站点规格（含已确认事实、页面、产品与导航）组装编译，仅在无库或未开通站点时回退演示站点 */
-export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown, pageIdInput?: unknown): Promise<PreviewResult> {
+/**
+ * 预览：库里有真实商户站点时按商户自身站点规格（含已确认事实、页面、产品与导航）组装编译，仅在无库或未开通站点时回退演示站点。
+ * With `versionInput` the page is drawn from that stored version and `data` only stands in where that version has no words
+ * in this language yet. Without it, as on the practice page, `data` is what is drawn.
+ */
+export async function previewAction(
+  data: unknown,
+  localeInput: unknown,
+  overridesInput?: unknown,
+  pageIdInput?: unknown,
+  versionInput?: unknown,
+): Promise<PreviewResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
 
     let hasExplicitOverrides = false
@@ -239,24 +251,27 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     }
 
     if (merchantDb && merchantSiteContext) {
+      const version = z.number().int().positive().safeParse(versionInput).data
+      const stored =
+        version && merchantSiteContext.targetPage ? await storedPageVersion(merchantDb, session, merchantSiteContext.targetPage.pageId, version, locale) : null
+      const older =
+        stored && merchantSiteContext.targetPage
+          ? (await draftState(merchantDb, session, merchantSiteContext.targetPage.pageId, version as number)) === 'other'
+          : false
+      const document = stored ?? parsed.page
+      const { targetPage: opened } = merchantSiteContext
       const assembled = await assembleMerchantSiteSpecFromDb({
         db: merchantDb,
         session,
         siteId: merchantSiteContext.siteId,
         activeLocale: locale,
-        ...(merchantSiteContext.targetPage
-          ? {
-              activePage: {
-                pageId: merchantSiteContext.targetPage.pageId,
-                pageType: merchantSiteContext.targetPage.pageType,
-                route: merchantSiteContext.targetPage.route,
-                document: parsed.page,
-              },
-            }
+        filesOnRequest: true,
+        ...(opened && opened.pageType !== 'HOME'
+          ? { activePage: { pageId: opened.pageId, pageType: opened.pageType, route: opened.route, document } }
           : {
-              activeHomePage: parsed.page,
-              activeHomePageId: merchantSiteContext.homePageId,
-              activeHomeRoute: merchantSiteContext.homeRoute,
+              activeHomePage: document,
+              activeHomePageId: opened?.pageId ?? merchantSiteContext.homePageId,
+              activeHomeRoute: opened?.route ?? merchantSiteContext.homeRoute,
             }),
       })
 
@@ -298,8 +313,15 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
       const out = compileSinglePageForLocale(compileInput, plan, plan.validatedSettings, locale, targetPage)
       if (!out) return { ok: false, message: 'page not compiled' }
       const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
-      if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
-      return { ok: true, html: inlineAssets(out.html, files) }
+      for (const [path, content] of plan.scripts) files[path] = { content }
+      files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
+      if (plan.chatAssets) {
+        files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
+        files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
+      }
+      const carried = { ...files, ...plan.fonts?.binaryFiles, ...assembled.binaryFiles }
+      const html = await selfContainedWithPhotos(session, out.html, carried, assembled.filesOnRequest)
+      return { ok: true, html, ...(stored ? { version, older } : {}) }
     }
 
     const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
@@ -335,9 +357,16 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     if (!page) return { ok: false, message: 'demo home page missing' }
     const out = compileSinglePageForLocale(next, plan, plan.validatedSettings, locale, page)
     if (!out) return { ok: false, message: 'page not compiled' }
-    const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: plan.cssContent } }
-    if (plan.hashedInteractiveJsPath && plan.jsContent !== null) files[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
-    return { ok: true, html: inlineAssets(out.html, files) }
+    const fonts = plan.fonts?.binaryFiles ?? {}
+    const files: Record<string, { content: string }> = { [plan.hashedCssPath]: { content: fontsInside(plan.cssContent, (path) => fonts[path]) } }
+    for (const [path, content] of plan.scripts) files[path] = { content }
+    files[plan.hashedMotionJsPath] = { content: plan.motionJsContent }
+    if (plan.chatAssets) {
+      files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent }
+      files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent }
+    }
+    const carried = { ...files, ...fonts }
+    return { ok: true, html: selfContained(inlineAssets(out.html, files), (path) => carried[path]) }
   } catch (e) {
     return { ok: false, message: toAppError(e).message }
   }
@@ -367,8 +396,17 @@ export async function publishReleaseAction(data: unknown, localeInput: unknown, 
 
 export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }
 
-/** 保存草稿：租户与用户只取会话；必需区块取自库里旧页面里的询盘入口 */
-export async function saveDraftAction(pageId: unknown, localeInput: unknown, baseVersion: unknown, data: unknown): Promise<SaveActionResult> {
+/**
+ * 保存草稿：租户与用户只取会话；必需区块取自库里旧页面里的询盘入口。
+ * `forPreview`: stored because Preview was pressed, so the version is cleared again after a while.
+ */
+export async function saveDraftAction(
+  pageId: unknown,
+  localeInput: unknown,
+  baseVersion: unknown,
+  data: unknown,
+  forPreview?: unknown,
+): Promise<SaveActionResult> {
   const session = await requireSession()
   if (!isSiteLocale(localeInput) || typeof pageId !== 'string' || typeof baseVersion !== 'number' || !Number.isInteger(baseVersion)) {
     return { ok: false, issues: ['invalid input'] }
@@ -389,6 +427,7 @@ export async function saveDraftAction(pageId: unknown, localeInput: unknown, bas
       data,
       ...target,
       uiLocale: await uiLocaleOf(),
+      forPreview: forPreview === true,
     })
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
@@ -506,7 +545,7 @@ export async function aiProposeAction(
   const instruction = validateInstruction(instructionInput)
   if (!instruction.ok) return instruction
   try {
-    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY)
+    const parsed = fromPuckData(data, FULL_BLOCK_REGISTRY, await uiLocaleOf())
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
     let baseline = demoHomePage(locale)
     let bindings: FactBinding[] = []

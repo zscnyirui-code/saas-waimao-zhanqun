@@ -204,7 +204,10 @@ describe('a new merchant under every template', () => {
       const contact = files.get('contact/index.html') ?? ''
       expect(contact.match(/<form[^>]*data-inquiry-form/g)).toHaveLength(1)
       expect(contact).not.toContain('block-consult')
-      expect(html.map(([path]) => path)).not.toContain('products/flagship/index.html')
+      // the example product page is there to read: nothing on it can be bought, and search engines are not sent to it
+      expect(files.get('products/flagship/index.html')).toContain('<meta name="robots" content="noindex')
+      expect(files.get('products/flagship/index.html')).not.toContain('data-checkout')
+      expect(files.get('sitemap.xml')).not.toContain('/products/flagship')
       for (const route of ['/factory', '/certifications', '/oem', '/resources']) expect(files.get('index.html')).toContain(`href="${route}"`)
       // a page left with nothing to show is not built, and nothing links to it
       expect(html.map(([path]) => path)).not.toContain('downloads/index.html')

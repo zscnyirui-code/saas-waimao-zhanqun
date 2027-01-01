@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-30T04:15:47.731Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-editor-duplicate-field-id.test.ts",
+      "sha256": "16f7c11b714bb24b3a38b6604f9a79566fde5706747a919571623546de7c3d6a"
+    }
+  ]
+}

@@ -18,11 +18,15 @@ import { CONTENT_LANGUAGE_NAMES, ContentLanguageBar, contentLanguageHref } from 
 import { CreateHome } from './create-home'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 import { EditorClient } from './editor-client'
+import { EditorFrame, EditorTools } from './editor-frame'
 import { FormInventory } from './form-inventory'
+import { MenuPanel } from './menu-panel'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { editorPhotosAction } from './photo-actions'
 import { SavedVersions } from './saved-versions'
+import windowEn from './window-messages/en.json'
+import windowZhCN from './window-messages/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +35,7 @@ const USABLE_FACT = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_unti
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 type EditorPageProps = {
-  searchParams?: Promise<{ pageId?: string | string[]; locale?: string | string[] }>
+  searchParams?: Promise<{ pageId?: string | string[]; locale?: string | string[]; view?: string | string[] }>
 }
 
 type PageLanguages = { readonly written: readonly string[]; readonly siteDefault: string; readonly second: string | null }
@@ -178,6 +182,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   const languages = loaded && 'languages' in loaded ? (loaded.languages as PageLanguages | undefined) : undefined
 
   let body: React.ReactNode
+  let hasCanvas = false
   let note: string
   if (loaded?.status === 'missing') {
     note = (uiLocale === 'en' ? en : zhCN).missing
@@ -202,6 +207,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   } else if (loaded?.status === 'ok' && loaded.page) {
     // 只有首页沿用“首页草稿”的说法；其他页面按路径点名
     note = loaded.route === '/' ? t('dbMode') : (uiLocale === 'en' ? en : zhCN).editingPage.replace('{route}', () => loaded.route)
+    hasCanvas = true
     body = (
       <EditorClient
         initialPage={loaded.page}
@@ -279,25 +285,35 @@ export default async function EditorPage(props?: EditorPageProps) {
   } else {
     note = t('notConnected')
     const page = demoHomePage(locale)
+    hasCanvas = true
     body = <EditorClient initialPage={page} locale={locale} requiredBlockIds={requiredBlockIdsOf(page)} currentRoute="/" />
   }
   return (
-    <AppShell current="/editor" title={t('title')}>
-      <h1 className="sr-only md:not-sr-only md:text-2xl md:font-semibold">{t('title')}</h1>
-      <p className="mt-1 text-sm text-ink-muted" role="status">
-        {note}
-      </p>
-      {language && !lockedType ? <ContentLanguageBar info={language} locale={locale} uiLocale={uiLocale} pageId={requestedPageId} /> : null}
-      {!lockedType && loaded?.status === 'ok' && loaded.page ? (
-        // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
-        <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={uiLocale === 'en' ? en : zhCN} />
-      ) : null}
-      {!lockedType && loaded?.status === 'ok' && loaded.page ? (
-        <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} uiLocale={uiLocale} />
-      ) : null}
-      <CanvasSiteProvider locale={locale} load={canvasSiteAction}>
-        {body}
-      </CanvasSiteProvider>
+    <AppShell current="/editor" title={t('title')} fullWindow>
+      <EditorFrame
+        initialView={resolvedParams?.view === 'advanced' ? 'advanced' : 'easy'}
+        hasCanvas={hasCanvas}
+        closeLabel={uiLocale === 'en' ? windowEn.close : windowZhCN.close}
+      >
+        <EditorTools>
+          <h1 className="sr-only md:not-sr-only md:text-2xl md:font-semibold">{t('title')}</h1>
+          <p className="mt-1 text-sm text-ink-muted" role="status">
+            {note}
+          </p>
+          {language && !lockedType ? <ContentLanguageBar info={language} locale={locale} uiLocale={uiLocale} pageId={requestedPageId} /> : null}
+          {!lockedType && loaded?.status === 'ok' && loaded.page ? (
+            // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
+            <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={uiLocale === 'en' ? en : zhCN} />
+          ) : null}
+          {!lockedType && loaded?.status === 'ok' && loaded.page ? (
+            <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} uiLocale={uiLocale} />
+          ) : null}
+          {!lockedType && loaded?.status === 'ok' && loaded.page ? <MenuPanel key={loaded.siteId} locale={uiLocale} /> : null}
+        </EditorTools>
+        <CanvasSiteProvider locale={locale} {...(loaded?.status === 'ok' ? { route: loaded.route } : {})} load={canvasSiteAction}>
+          {body}
+        </CanvasSiteProvider>
+      </EditorFrame>
     </AppShell>
   )
 }

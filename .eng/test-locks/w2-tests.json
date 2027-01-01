@@ -1,0 +1,346 @@
+{
+  "schema": 1,
+  "created_at": "2027-01-01T10:41:50.047Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-section-motion-offer.test.ts",
+      "sha256": "cf014138ef876ebd39f851b3cbd3e03c90cb0347d2b23f00152a38f51d2e9031"
+    },
+    {
+      "path": "apps/admin/tests/c3-section-motion.test.ts",
+      "sha256": "2a5e90ab42f2f0dab41386e80f98c20f9cbd95fabf6b86b1731078b915f41bc5"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-icons.test.ts",
+      "sha256": "fc0e9b73b97f564dbc3560ada9ffb1961551e4bf2eff12d314a89c46cdf315bf"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-keyboard-hold.test.ts",
+      "sha256": "fb834f7ad8e881c2eabf4547428cd7c634ccb64ecdaa84cef619bd1fd10171ef"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-keyboard.test.ts",
+      "sha256": "d753147e58aca9a634043c17462be75958c11b74d9eab9f6e80b08b7afbc0731"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-link-places.test.ts",
+      "sha256": "58f2925d20a9c70ed64e99181d1e3ffb5ee888bd9860fcfe7b28b51eedb93056"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-links.test.ts",
+      "sha256": "eb893296181c8f312fb5879136628caebbe5dd3ec75d949d38f820872282fb02"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-review-focus.test.ts",
+      "sha256": "82a192b2b4b4b965e7044edf0c6bc4bf61ec9fbdf7c7c3b5b963a6e55ca7e181"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-review-stale.test.ts",
+      "sha256": "4568e0eb1ba544599cf39b27058371fca12af810ca5179d533f940108088a3e9"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-review-window.test.ts",
+      "sha256": "a5be6771140ea247e3ef6eaad0dc11ee0202788ffcaf1e5a7b4ea0530ae357f6"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-review2.test.ts",
+      "sha256": "1f9b6dfdbd283f482ed2d8014a50d759987d2c5bac124ec4eb4c81b5eda12bd6"
+    },
+    {
+      "path": "apps/admin/tests/w2-canvas-window.test.ts",
+      "sha256": "91161583a407e31b6568c670eded5da60f8f3695e1b8da2251eed671ee477d3c"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-picker.test.ts",
+      "sha256": "cb9bde50f901f10da06b31008e2d7bfcc7c50f0cc4d18bb8a6cede2afae4483a"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-review-picker.test.ts",
+      "sha256": "16a69f61c1f9a26dfe366280bbcb1ee19109fbe08cb1384eddab1ae7fb9f3d96"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-review-switch.test.ts",
+      "sha256": "bd52848951776e0bda5614bd1b13f7f1cbdbe720a1647086a59c8b24224b0abb"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-review2-photos.test.ts",
+      "sha256": "5acf7698dc06a236eca03bf2e195912ad15135f86bab827de02915b8eb205f25"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-review3-editor.test.ts",
+      "sha256": "905e2c864e10a9fb3f81a04e8c5ae75d7880dcd2b0c1beb4220ce84264123b0e"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-review3-opening.test.ts",
+      "sha256": "e12531f347da7ef900b3f0d611d65b7c4f5973a665fce2b0dea202bbd0736336"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-review4-template.test.ts",
+      "sha256": "8a6fe28d1d3d6267f48fa371afb2339593d76b958dd6688d6c1de98362d7041e"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-starter-hero.test.ts",
+      "sha256": "c7175b0f9c15334396807f0397cec1599a305b051824f99fc70057cbbc72af90"
+    },
+    {
+      "path": "apps/admin/tests/w2-demos-switch-real-flow.test.ts",
+      "sha256": "ab23d928c3c59a274f2e8cfb49c9f2234e83f065e4d4af74e109a2e310e7bf52"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-compile.test.ts",
+      "sha256": "5bf0e7cb3176220566f487f69ca86e421ef0b01c3f03c561055ea72e8a310b54"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-gallery.test.ts",
+      "sha256": "4d9ebc3152bf9a02b365980c78c894214feb9fda087e6ce5fdf8df8e743edca1"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-generate-demo.test.ts",
+      "sha256": "3a66dbe890ba3a9ae9681947616837d0b37a472c2d8d49686b91b9a3419f310c"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-one-choice.test.ts",
+      "sha256": "9f72a4d5ae17730f154877c07c663b736b85cd44c5fa669c9a9615d03c57e5b2"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-one-list.test.ts",
+      "sha256": "72f092c904130a298c68d53c39fb94ec8f2e78d0f1e136144351052f2577b1aa"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-pack-change.test.ts",
+      "sha256": "2d06c6997b49486776146e09c6658e6540c537cc83e6b9bf587c7a13ecbcd8e9"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-review2.test.ts",
+      "sha256": "74dea09644aeb00d96a7b129046fcff922bafb34ba355a0ac57ebd8bc5fd5d8f"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-second-thoughts.test.ts",
+      "sha256": "bf3af0611dddd82994c1a951a23bdb8391bd471f95e5e57c7d22942a81ee68ea"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-signup-form.test.ts",
+      "sha256": "d400c8721aa64c3c76e2fb1d48cce275a0ec56c1203f6055ba2647f46b93c4b1"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-signup-route.test.ts",
+      "sha256": "bf7794f1db029178eeff24e75a88144da4f0aafc18ba57c7dda9edbbb8d3c28c"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-starter.test.ts",
+      "sha256": "4d8b02ba948d7bbf3787abefdf5eb84d3eff5d57daa49af2a08a4592b18aaa8f"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-unavailable-trade.test.ts",
+      "sha256": "354587299781764b7620511e7139bf5f88000003f7b1f97bf5a1a56c522cb851"
+    },
+    {
+      "path": "apps/admin/tests/w2-industry-wizard-designs.test.ts",
+      "sha256": "bdb9b08435874e3ee29b8dc4a6a5225959a67e7c75fbdc8a1a36a9429e371edf"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-editor.test.ts",
+      "sha256": "b3c433ff6065845d2721633631d7ac012f8a51e9da7a60de284ce8aaf9c91166"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-inquiry-preview.test.ts",
+      "sha256": "322322ed304daa62211b169c66f14b2b359910294201c96c3e5a827a70af5b3e"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-preview-fonts.test.ts",
+      "sha256": "c5d72cae2233bca99face44256c23f965ade6e8c8ce33d7256a7e5edde40ba47"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-preview-weight.test.ts",
+      "sha256": "d17ce13431e60c6ac2482927eba2044847dd20b730cb39106a1e328978128230"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-redraw.test.ts",
+      "sha256": "e1592147d78463054b00422e0c5ca784aa6b3740c34bc084a151e4482685f4ba"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-routes-real-flow.test.ts",
+      "sha256": "996773dccf32bd4af35e1e6e672e3a9ad2155cbbb75540f0bd77c12f58f9d914"
+    },
+    {
+      "path": "apps/admin/tests/w2-large-shared-limit.test.ts",
+      "sha256": "801d47dd3668abe9897a773a0fe223a8de9ba1b4486ee26aa3a4b077f13c67b7"
+    },
+    {
+      "path": "apps/admin/tests/w2-motion-review3.test.ts",
+      "sha256": "a8dead189488c8c53b7a8b06bdf9db295fa4e934afb7040c13ea95c085bf90db"
+    },
+    {
+      "path": "apps/admin/tests/w2-product-links-review.test.ts",
+      "sha256": "e0def6375ca1ece5af221f0580fc63067f16456dabaf53912768797495874b0f"
+    },
+    {
+      "path": "apps/admin/tests/w2-product-links.test.ts",
+      "sha256": "7072e765fba2d3975406371d269baf60acaa1a864d2ffb98afe696d7a74944a5"
+    },
+    {
+      "path": "apps/admin/tests/w2-ready-combinations-drag.test.ts",
+      "sha256": "008465e5c1fe977b0cb7243948cde83f490674b54c2540d21be59433c04c37bc"
+    },
+    {
+      "path": "apps/admin/tests/w2-ready-combinations-publish.test.ts",
+      "sha256": "f14534b66c8cdbd0d56c669b18fba547dbd3a3abb270c7109b96dcbfa4f57f49"
+    },
+    {
+      "path": "apps/admin/tests/w2-ready-combinations-refused-drop.test.ts",
+      "sha256": "80b4546f25bb265140151a5dbc16b12224ce71b355d73521406d0aa2740c0190"
+    },
+    {
+      "path": "apps/admin/tests/w2-ready-combinations-review.test.ts",
+      "sha256": "fb4a160b3472febfe505da77630f28bfe66c74894faf3f3f4942143baeb9b7bd"
+    },
+    {
+      "path": "apps/admin/tests/w2-ready-combinations.test.ts",
+      "sha256": "d7e2e262e4c441a1076192eaacfc212e10c4fc7c8acd8cb1e4e8fb0d991b992b"
+    },
+    {
+      "path": "apps/admin/tests/w2-section-motion-review.test.ts",
+      "sha256": "b2e791e1eacc103602d2dc44a7a11daa72982774ce45f0218f995379eb6c8430"
+    },
+    {
+      "path": "apps/admin/tests/w2-styles-looks.test.ts",
+      "sha256": "9f4af1d842aa62e9c28d9e0f0875d5cc0666e563f02191fa9df1f543a20ddaa1"
+    },
+    {
+      "path": "apps/admin/tests/w2-styles-review.test.ts",
+      "sha256": "f89441e308803c8d57b7203ec26c3f50fc632f03abe662a01f4eac4a8986e4f5"
+    },
+    {
+      "path": "apps/admin/tests/w2-styles-review2.test.ts",
+      "sha256": "0531bca055ba9749be9de705f9fdcdc3fb9719ff3f94c29b58c84b3729fb6da3"
+    },
+    {
+      "path": "apps/ops/tests/w2-industry-automation-stop.test.ts",
+      "sha256": "b8c93d282b8391b2b01ab7434768c7a08fbf41dc27af57b5d2e1087a29c93e06"
+    },
+    {
+      "path": "apps/renderer/tests/c3-section-motion-script.test.ts",
+      "sha256": "2cb917c01991a091fdabfc7eaecbac64958d619ea3e326d44adc42db96c09344"
+    },
+    {
+      "path": "apps/renderer/tests/c3-section-motion.test.ts",
+      "sha256": "e033fd88649ee89af6b603acdb8ae874e9f5c8362f13db79cbb2414ace04813b"
+    },
+    {
+      "path": "apps/renderer/tests/w2-builtin-combinations-review.test.ts",
+      "sha256": "75be6c6e8b105b7789e4f55fce89a0e3ca445803da6856e7b0dadf509b4f695b"
+    },
+    {
+      "path": "apps/renderer/tests/w2-builtin-combinations.test.ts",
+      "sha256": "f98cdf8768206ba79eebfafe755b337bb4aa7b065ec8d8c567456f5addf61027"
+    },
+    {
+      "path": "apps/renderer/tests/w2-canvas-sample-links.test.ts",
+      "sha256": "8192017149a8defe3c8396e7685eac1241cbcb0b6f6ac3393a495591bdd515d0"
+    },
+    {
+      "path": "apps/renderer/tests/w2-demos-compiled.test.ts",
+      "sha256": "4734b402f4540d8bd96b3918349594fd16e4b2bec0fbbc275889f31608d17119"
+    },
+    {
+      "path": "apps/renderer/tests/w2-demos-data.test.ts",
+      "sha256": "eacebaad6808fa834bb0718baa4d4ddbcb8acaddf13c46af3b205295bc2069cc"
+    },
+    {
+      "path": "apps/renderer/tests/w2-demos-rules.test.ts",
+      "sha256": "481a90fc1e2639be22186fe747ff00e2e5b728c541a07be7b98789e36b3bac85"
+    },
+    {
+      "path": "apps/renderer/tests/w2-large-html.test.ts",
+      "sha256": "bb11e9982fed2c8acd9b5e365aa0a0eed3b29b0ff92447cb7a699a2c16f27f91"
+    },
+    {
+      "path": "apps/renderer/tests/w2-large-scripts.test.ts",
+      "sha256": "d0dde924ebd4ad8d30b22af6e22ab51eeb35dfa3def79cdbfd3cfaeb2587293b"
+    },
+    {
+      "path": "apps/renderer/tests/w2-motion-banded.test.ts",
+      "sha256": "7dd8bdf7a8f14baeaab86e2de2856186b959d04e3fb96035b7150f1435a29434"
+    },
+    {
+      "path": "apps/renderer/tests/w2-motion-review3.test.ts",
+      "sha256": "4448263d2afdb180954501a768ee51166dbbc93eab6d3fafcdc111e3585d9f73"
+    },
+    {
+      "path": "apps/renderer/tests/w2-product-links-review.test.ts",
+      "sha256": "637a4b1db498d553d1a6269fd6c7d42cc4522a63a2f31109209cba1543fb0bf1"
+    },
+    {
+      "path": "apps/renderer/tests/w2-product-links.test.ts",
+      "sha256": "c6490dd5333de1dfcd535c6af48e64e6d78c3e3069fa745b7c69a8d58f1e86e3"
+    },
+    {
+      "path": "apps/renderer/tests/w2-section-motion-review.test.ts",
+      "sha256": "7db920a61052613c3f60856266d1001d6d523b02e66f61c82ccf4e82c45706f3"
+    },
+    {
+      "path": "apps/renderer/tests/w2-styles-looks.test.ts",
+      "sha256": "8c24e53ba600bcdbf4703c6fb3bf6d922915fb0e2046d145eb9b2cfd954242f0"
+    },
+    {
+      "path": "apps/storefront-worker/tests/w2-industry-oem-form.test.ts",
+      "sha256": "799623c77234b2691ae4cee7bc21a0805fb2a278781543a3201816a619dbbd5a"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-gallery.test.ts",
+      "sha256": "339eedd9d201d6864b0badf2d3cddf53c47cc071f2ba5d80a1b9cac259704604"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-review-server.test.ts",
+      "sha256": "56822b90c6ed6db605beefd6158c79eed5e93669c1046eb34f1168af9fba7a81"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-review-site.test.ts",
+      "sha256": "766d3835f8524f518c86308ae6b289cf6f3392e8c1cbdc044291e26e063c034a"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-review2-showcase.test.ts",
+      "sha256": "8f714caa126edf96bf7f98d144c1e7a185d5c6374bd1c07f15b068ed351aebf2"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-review3-gallery.test.ts",
+      "sha256": "628a88a00f505e608199d0d996872550a11db1ea1df877598ae27095889d62ed"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-review3-labels.test.ts",
+      "sha256": "fab24297b9dc0aed5171a46f84f871ffa73086aff3a66f2ba21a47ffa04aa67f"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-server.test.ts",
+      "sha256": "ebe9588e69d70d110467604b2f0e7900ba2dbc03d55dfb096f07811d92cd76ac"
+    },
+    {
+      "path": "apps/www/tests/w2-demos-site.test.ts",
+      "sha256": "3147f92da9bdac184a64587664e29af8845f78f44ba0c359573d7a9c4b2101e5"
+    },
+    {
+      "path": "apps/www/tests/w2-industry-join.test.ts",
+      "sha256": "8d4c6fa08e6c0e7d1220e8cd1c0570821846e8847dc23de84d9406f46e07b40b"
+    },
+    {
+      "path": "packages/core/tests/w2-industry-list.test.ts",
+      "sha256": "7c9996ae08336a6d4b9954710096b0304c164021a4b9b39bbaec57934c89f487"
+    },
+    {
+      "path": "packages/db/tests/w2-industry-migration.test.ts",
+      "sha256": "89df3f35d5d0132bd442875c863acc517f758b1f6377a46eccf5ebb29e98a58a"
+    },
+    {
+      "path": "packages/db/tests/w2-industry-pack-versions.test.ts",
+      "sha256": "bf689d2ab1cfcaaf3e9699b1b373cc97055e9b3c785507052aa9956bba595ea2"
+    },
+    {
+      "path": "packages/db/tests/w2-industry-review2.test.ts",
+      "sha256": "e607e12c23950f33e50660b256e1905c594c2dd1b6db00af79d11722b324ed76"
+    },
+    {
+      "path": "packages/sitespec/tests/w2-large-limits.test.ts",
+      "sha256": "10fbee0895ad1b3c10e68c5fdeebfd630d29aaa431effe08bd98e0c7ba55ed4a"
+    }
+  ]
+}

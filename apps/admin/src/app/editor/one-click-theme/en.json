@@ -1,0 +1,22 @@
+{
+  "title": "Pick a look",
+  "intro": "One tap changes the colors and letters of your whole site. Your words and pictures stay the same.",
+  "loading": "Drawing the looks…",
+  "loadFailed": "The looks could not be loaded.",
+  "retry": "Try again",
+  "readOnly": "You can see the looks but not change yours. Ask the owner or an admin for page editing access.",
+  "inUse": "In use",
+  "own": "You are using colors or letters you chose yourself.",
+  "ownPicture": "Your own colors and letters",
+  "ask": "\"{name}\" replaces the colors and letters you chose yourself.",
+  "replace": "Replace mine",
+  "keep": "Keep mine",
+  "saving": "Changing the look…",
+  "done": "New look: {name}. Buyers see it after you press Publish.",
+  "back": "Go back to the look before",
+  "restored": "Your look from before is back.",
+  "conflict": "The look was just changed somewhere else. This is the newest one. Tap again to change it.",
+  "forbidden": "You don't have access to change this site.",
+  "failed": "That didn't work. Your look is unchanged. Check your connection and try again.",
+  "sample": { "headline": "Your shop", "text": "This is how your words look.", "button": "Ask for a quote", "items": ["Products", "About us", "Contact"] }
+}

@@ -2,9 +2,11 @@
 
 import { AppError } from '@platform/core'
 import type { Db, Queryable } from '@platform/db'
+import { examplePictureSrc } from '@platform/renderer/example-content'
 import type { AssetOriginKind, EditorMediaAsset } from '@/editor/factual-photo-guard'
 import { getDefaultStorefrontPublishBundle, PUBLIC_PHOTO_SQL } from '@/server/merchant-site-compile'
 import type { AdminSession } from '@/server/session'
+import { readStarterCc0Bytes } from '@/server/starter-cc0-disk'
 import { refusedByScan } from '@/server/virus-scan'
 import { shownNameSql } from './asset-name.ts'
 
@@ -71,6 +73,7 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
       public_ready: boolean
       can_approve: boolean
       approvable: boolean
+      sku_code: string | null
     }>(
       `SELECT p.id, ${shownNameSql('p')} AS file_name, p.storage_key, p.origin, p.alt_text->>$2 AS alt,
               p.source_file_id IS NOT NULL AND NOT ('THIRD_PARTY_WATERMARK' = ANY(p.rights_issues)) AS approvable,
@@ -79,7 +82,11 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
                         JOIN source_file sf ON sf.tenant_id = a.tenant_id AND sf.id = a.source_file_id
                         JOIN asset_rendition r ON r.tenant_id = a.tenant_id AND r.asset_id = a.id
                        WHERE a.tenant_id = p.tenant_id AND a.id = p.id AND ${PUBLIC_PHOTO_SQL}) AS public_ready,
-              app_member_can(p.tenant_id, 'product.manage', 'write') AS can_approve
+              app_member_can(p.tenant_id, 'product.manage', 'write') AS can_approve,
+              -- the live product it shows
+              (SELECT coalesce(pr.sku, pr.model_no, pr.slug) FROM product_asset pa JOIN product pr ON pr.tenant_id = pa.tenant_id AND pr.id = pa.product_id
+                WHERE pa.tenant_id = p.tenant_id AND pa.asset_id = p.id AND pa.role IN ('MAIN', 'GALLERY') AND pr.status = 'ACTIVE'
+                ORDER BY pa.role = 'MAIN' DESC, pr.id LIMIT 1) AS sku_code
          FROM asset p LEFT JOIN source_file s ON s.tenant_id = p.tenant_id AND s.id = p.source_file_id
         WHERE p.tenant_id = $1::uuid AND p.kind = 'IMAGE'
         ORDER BY p.created_at DESC, p.id
@@ -95,6 +102,7 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
     ...(row.alt?.trim() ? { alt: row.alt.trim() } : {}),
     thumbnailUrl: `/api/merchant/assets/${row.id.replaceAll('-', '')}/content`,
     publicReady: row.public_ready,
+    ...(row.sku_code ? { skuCode: row.sku_code } : {}),
     canApprove: row.can_approve && row.origin === 'UPLOADED' && row.approvable,
     ...(!row.public_ready && (row.origin !== 'UPLOADED' || !row.approvable)
       ? { cannotUse: row.origin.startsWith('AI_') ? ('ai' as const) : ('other' as const) }
@@ -103,6 +111,15 @@ export async function listEditorPhotos(db: Db, session: Pick<AdminSession, 'tena
 }
 
 export async function readMerchantAsset(db: Db, session: AdminSession, assetId: string) {
+  const starterCc0 = await readStarterCc0Bytes(assetId)
+  if (starterCc0) {
+    return { body: Buffer.from(starterCc0.bytes), mimeType: 'image/webp', fileName: starterCc0.item.file }
+  }
+  // the drawings new sections start with are in nobody's library; the editor canvas asks for them like for any picture
+  const drawing = examplePictureSrc(assetId)
+  if (drawing?.startsWith('data:image/svg+xml,')) {
+    return { body: Buffer.from(decodeURIComponent(drawing.slice(drawing.indexOf(',') + 1))), mimeType: 'image/svg+xml', fileName: 'example.svg' }
+  }
   const storage = getDefaultStorefrontPublishBundle()?.storage
   if (!UUID_RE.test(assetId) || !storage) return null
   const row = await asMember(db, session, async (tx) => (await tx.query<AssetRow>(`${SELECT_ASSET} AND a.id=$2`, [session.tenantId, assetId])).rows[0])

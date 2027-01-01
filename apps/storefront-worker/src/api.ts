@@ -25,6 +25,7 @@ import { FIRST_PARTY_PAGEVIEW_BEACON_PATH, type FirstPartyPageviewBeaconConfig, 
 import { sendDsarAck } from './dsar-ack.ts'
 import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 import { readInquiryWithFiles, screenInquiryFiles } from './inquiry-attachments.ts'
+import { MAX_MESSAGE_CHARS, readInquiryFields } from './inquiry-fields.ts'
 import { sendInquiryReceipt } from './inquiry-receipt.ts'
 import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 import { handleWireSlipUpload, WIRE_SLIP_FILE_PATH } from './wire-slip-upload.ts'
@@ -141,13 +142,10 @@ const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
 
 const MAX_FORM_FIELDS = 32
 const MAX_FORM_SCALAR_CHARS = 512
-const MAX_FORM_MESSAGE_CHARS = 10_000
-const MAX_FORM_TOKEN_CHARS = 4096
 // The languages the storefront's forms are offered in, for a country typed as a name
 const BUYER_COUNTRY_LANGUAGES = ['en', 'zh-CN', 'zh-TW', 'ar', 'es', 'fr', 'de', 'pt']
 const EXPLICIT_CONSENT_VALUES = new Set(['on', 'true', '1'])
 const BASIC_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const POSITIVE_NUMBER_RE = /^\d+(?:\.\d+)?$/
 const VALID_DSAR_REQUEST_TYPES = new Set(['ACCESS', 'RECTIFICATION', 'ERASURE', 'PORTABILITY'])
 const ISO2_COUNTRY_RE = /^[A-Z]{2}$/
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
@@ -157,6 +155,23 @@ const SHA256_HEX_RE = /^[0-9a-f]{64}$/
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const ALLOWED_SLIP_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
 const MAX_SLIP_SIZE_BYTES = 10_485_760
+
+const KNOWN_UTM_OBJECT_KEYS = new Set([
+  'source',
+  'medium',
+  'campaign',
+  'term',
+  'content',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+])
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
 
 function readPgErrorCode(err: unknown): string | undefined {
   if (typeof err !== 'object' || err === null) return undefined
@@ -191,18 +206,26 @@ function decodeFormComponent(raw: string): string {
   }
 }
 
+/** For the other forms. The inquiry post is not measured here: readInquiryFields holds its limits and names the field. */
 function enforceFormFieldLength(key: string, value: string): void {
-  const limit =
-    key === 'message' ? MAX_FORM_MESSAGE_CHARS : key === 'cf-turnstile-response' || key === 'turnstileToken' ? MAX_FORM_TOKEN_CHARS : MAX_FORM_SCALAR_CHARS
-  if (value.length > limit) {
+  if (value.length > MAX_FORM_SCALAR_CHARS) {
     throw new AppError('invalid_input', `Form field ${key} exceeds maximum length`)
   }
+}
+
+/** The message as the buyer typed it, and under it the answers to the product questions of our own forms. */
+function withProductLines(message: string, lines: readonly string[]): string {
+  if (lines.length === 0) return message
+  const all = `${message}\n\n${lines.join('\n')}`
+  if (all.length > MAX_MESSAGE_CHARS) throw new AppError('invalid_input', 'message: message and product details together exceed the message limit')
+  return all
 }
 
 async function parseFormFields(
   request: Request,
   mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
   maxBytes: number,
+  measure: (key: string, value: string) => void = enforceFormFieldLength,
 ): Promise<ReadonlyMap<string, string>> {
   const bytes = await readBoundedBytes(request, maxBytes)
   if (bytes.byteLength === 0) {
@@ -233,7 +256,7 @@ async function parseFormFields(
       if (fields.has(key)) {
         throw new AppError('invalid_input', `Duplicate form field: ${key}`)
       }
-      enforceFormFieldLength(key, val)
+      measure(key, val)
       fields.set(key, val)
     }
     return fields
@@ -265,12 +288,12 @@ async function parseFormFields(
     }
     if (typeof value !== 'string') {
       const hasFileContent = value.size > 0 || (typeof value.name === 'string' && value.name.length > 0)
-      if (hasFileContent || key !== 'attachment') {
-        throw new AppError('invalid_input', 'File attachments are not supported on plain contact forms')
+      if (hasFileContent || (key !== 'attachment' && key !== 'attachments')) {
+        throw new AppError('invalid_input', `${key}: File attachments are not supported on plain contact forms`)
       }
       continue
     }
-    enforceFormFieldLength(key, value)
+    measure(key, value)
     fields.set(key, value)
   }
 
@@ -647,15 +670,18 @@ function resolvePublicInquiryAttribution(params: {
 }
 
 // The buyer's own words win over the network country. Text that names no country is kept in the message instead of being
-// lost, and never refuses the inquiry.
+// lost; if keeping it would exceed the message limit, fail closed (HTTP 400) rather than silently dropping it.
 function resolveBuyerCountry(typed: string | undefined, message: string, request: Request): { readonly code: string | null; readonly message: string } {
-  const text = typed?.trim().slice(0, 100)
+  const text = typed?.trim()
   const named = text ? countryCodeFromText(text, BUYER_COUNTRY_LANGUAGES) : null
   const network = extractCountryCode(request)
   const code = named ?? (network && /^[A-Z]{2}$/.test(network) ? network : null)
   if (!text || named) return { code, message }
   const noted = `${message}\n\nCountry (as typed): ${text}`
-  return { code, message: noted.length <= MAX_FORM_MESSAGE_CHARS ? noted : message }
+  if (noted.length > MAX_MESSAGE_CHARS) {
+    throw new AppError('invalid_input', 'country: message and country together exceed the message limit')
+  }
+  return { code, message: noted }
 }
 
 /**
@@ -694,31 +720,12 @@ function parseExplicitJsonInquiryConsent(rawConsent: unknown): Record<string, un
   throw new AppError('validation_failed', 'Explicit consent is required')
 }
 
-function prevalidatePublicInquiryFields(fields: {
-  readonly idempotencyKey: string
-  readonly buyerName: string
-  readonly buyerEmail: string
-  readonly buyerPhone?: string
-  readonly companyName?: string
-  readonly subject?: string
-}): void {
+function prevalidatePublicInquiryFields(fields: { readonly idempotencyKey: string; readonly buyerEmail: string }): void {
   if (!IDEMPOTENCY_KEY_RE.test(fields.idempotencyKey)) {
     throw new AppError('invalid_input', 'idempotencyKey must be 16-128 characters of [A-Za-z0-9_.:-]')
   }
-  if (!BASIC_EMAIL_RE.test(fields.buyerEmail) || fields.buyerEmail.length > 320) {
+  if (!BASIC_EMAIL_RE.test(fields.buyerEmail)) {
     throw new AppError('validation_failed', 'email must be a valid email address')
-  }
-  if (fields.buyerName.length > 200) {
-    throw new AppError('invalid_input', 'buyerName exceeds maximum length')
-  }
-  if (fields.buyerPhone !== undefined && fields.buyerPhone.length > 50) {
-    throw new AppError('invalid_input', 'buyerPhone exceeds maximum length')
-  }
-  if (fields.companyName !== undefined && fields.companyName.length > 300) {
-    throw new AppError('invalid_input', 'companyName exceeds maximum length')
-  }
-  if (fields.subject !== undefined && fields.subject.length > 300) {
-    throw new AppError('invalid_input', 'subject exceeds maximum length')
   }
 }
 
@@ -827,15 +834,8 @@ async function handleFormInquiry(
   nowMs: number,
   pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
 ): Promise<Response> {
-  const fields = await parseFormFields(request, mediaType, maxBytes)
-
-  // 语义别名重复检测（防同一语义字段被拆成不同键绕过重复字段检查）
-  if (fields.has('cf-turnstile-response') && fields.has('turnstileToken')) {
-    throw new AppError('invalid_input', 'Duplicate Turnstile token field')
-  }
-  if (fields.has('honeypot') && fields.has('honeypotValue')) {
-    throw new AppError('invalid_input', 'Duplicate honeypot field')
-  }
+  const fields = await parseFormFields(request, mediaType, maxBytes, () => {})
+  const sent = readInquiryFields(Object.fromEntries(fields), 'form')
 
   // 同意不可推断：必须显式提供且为勾选确认值
   const rawConsent = fields.get('consent')?.trim().toLowerCase()
@@ -848,52 +848,40 @@ async function handleFormInquiry(
   if (!BASIC_EMAIL_RE.test(buyerEmail)) {
     throw new AppError('validation_failed', 'email must be a valid email address')
   }
-  const baseMessage = requireFormString(fields, 'message')
-  const subject = optionalFormString(fields, 'subject')
-  const message = subject ? `Subject: ${subject}\n\n${baseMessage}` : baseMessage
+  requireFormString(fields, 'message')
+  const message = withProductLines(sent.text('message') as string, sent.productLines)
+  const subject = sent.text('subject')
+  const landingPath = sent.text('landingPath')
+  const buyerPhone = sent.text('phone')
+  const companyName = sent.text('company')
+  const typedCountry = sent.text('country')
+  const utmSource = sent.text('utmSource') ?? sent.text('utm_source')
+  const utmMedium = sent.text('utmMedium') ?? sent.text('utm_medium')
+  const utmCampaign = sent.text('utmCampaign') ?? sent.text('utm_campaign')
+  const utmTerm = sent.text('utmTerm') ?? sent.text('utm_term')
+  const utmContent = sent.text('utmContent') ?? sent.text('utm_content')
+  const idempotencyKey = sent.text('idempotencyKey') ?? `form-${randomUUID()}`
+  const { shippingAddress, preferredCallTime, requestedQuantity, honeypotValue } = sent
 
-  const buyerPhone = optionalFormString(fields, 'phone')
-  const companyName = optionalFormString(fields, 'company')
-  const typedCountry = optionalFormString(fields, 'country')
-  const honeypotValue = optionalFormString(fields, 'honeypot') ?? optionalFormString(fields, 'honeypotValue')
-  const landingPath = optionalFormString(fields, 'landingPath')
-  const utmSource = optionalFormString(fields, 'utmSource') ?? optionalFormString(fields, 'utm_source')
-  const utmMedium = optionalFormString(fields, 'utmMedium') ?? optionalFormString(fields, 'utm_medium')
-  const utmCampaign = optionalFormString(fields, 'utmCampaign') ?? optionalFormString(fields, 'utm_campaign')
-  const utmTerm = optionalFormString(fields, 'utmTerm') ?? optionalFormString(fields, 'utm_term')
-  const utmContent = optionalFormString(fields, 'utmContent') ?? optionalFormString(fields, 'utm_content')
-  const idempotencyKey = optionalFormString(fields, 'idempotencyKey') ?? `form-${randomUUID()}`
-
-  let requestedQuantity: number | undefined
-  const rawQuantity = optionalFormString(fields, 'quantity')
-  if (rawQuantity !== undefined) {
-    if (!POSITIVE_NUMBER_RE.test(rawQuantity)) {
-      throw new AppError('validation_failed', 'quantity must be a positive finite number')
-    }
-    const parsedQuantity = Number(rawQuantity)
-    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
-      throw new AppError('validation_failed', 'quantity must be a positive finite number')
-    }
-    requestedQuantity = parsedQuantity
-  }
-
+  // The record of the in-memory path has no subject of its own, so it stays at the top of its message
+  const memoryMessage = subject ? `Subject: ${subject}\n\n${message}` : message
   if (pgTarget) {
-    prevalidatePublicInquiryFields({
-      idempotencyKey,
-      buyerName,
-      buyerEmail,
-      buyerPhone,
-      companyName,
-      subject,
-    })
+    prevalidatePublicInquiryFields({ idempotencyKey, buyerEmail })
+    // Pre-validate country message budget before consuming rate-limit slot or one-time Turnstile token
+    resolveBuyerCountry(typedCountry, message, request)
     const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, pgTarget.site.tenantId, request, idempotencyKey, nowMs)
     if (rateLimitFailure) {
       return rateLimitFailure
     }
+  } else {
+    if (memoryMessage.length > MAX_MESSAGE_CHARS) {
+      throw new AppError('invalid_input', 'subject: message and subject together exceed the message limit')
+    }
+    resolveBuyerCountry(typedCountry, memoryMessage, request)
   }
 
   // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
-  const turnstileToken = optionalFormString(fields, 'cf-turnstile-response') ?? optionalFormString(fields, 'turnstileToken')
+  const turnstileToken = sent.text('cf-turnstile-response') ?? sent.text('turnstileToken')
   const turnstileFailure = await verifyServerTurnstileToken(runtime, tenantId, turnstileToken)
   if (turnstileFailure) {
     return turnstileFailure
@@ -904,7 +892,7 @@ async function handleFormInquiry(
     if (honeypotValue) {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
-    const country = resolveBuyerCountry(typedCountry, baseMessage, request)
+    const country = resolveBuyerCountry(typedCountry, message, request)
     const buyerCountry = country.code
     const attribution = resolvePublicInquiryAttribution({
       explicitLandingPath: landingPath,
@@ -942,6 +930,8 @@ async function handleFormInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      shippingAddress: shippingAddress ?? null,
+      preferredCallTime: preferredCallTime ?? null,
       language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
@@ -988,6 +978,7 @@ async function handleFormInquiry(
     return jsonResponse(202, receipt, { noindex: true })
   }
 
+  const resolvedMemoryCountry = resolveBuyerCountry(typedCountry, memoryMessage, request)
   const input: InquirySubmissionInput = {
     tenantId,
     idempotencyKey,
@@ -996,12 +987,14 @@ async function handleFormInquiry(
     buyerEmail,
     buyerPhone,
     companyName,
-    message,
+    message: resolvedMemoryCountry.message,
     requestedQuantity,
+    shippingAddress,
+    preferredCallTime,
     turnstileVerified: true,
     honeypotValue,
     sourceIpForRateLimit: extractClientIpForRateLimit(request),
-    resolvedCountryCode: resolveBuyerCountry(typedCountry, message, request).code,
+    resolvedCountryCode: resolvedMemoryCountry.code,
     utmSource,
     landingPath,
   }
@@ -1065,15 +1058,10 @@ async function handleInquiry(
     return jsonResponse(503, { code: 'attachment_unavailable', message: 'Files cannot be stored right now' }, { noindex: true })
   }
 
+  const fields = readInquiryFields(body, 'json')
   const hasCfTurnstileField = body['cf-turnstile-response'] !== undefined
   const hasTurnstileTokenField = body.turnstileToken !== undefined
-  if (hasCfTurnstileField && hasTurnstileTokenField) {
-    throw new AppError('invalid_input', 'Duplicate Turnstile token field')
-  }
-  const turnstileChallenge = optionalStringField(body, 'cf-turnstile-response') ?? optionalStringField(body, 'turnstileToken')
-  if (turnstileChallenge !== undefined && turnstileChallenge.length > MAX_FORM_TOKEN_CHARS) {
-    throw new AppError('invalid_input', 'Turnstile token exceeds maximum length')
-  }
+  const turnstileChallenge = fields.text('cf-turnstile-response') ?? fields.text('turnstileToken')
 
   const rawEntryKind = body.entryKind
   const entryKind: InquirySubmissionInput['entryKind'] =
@@ -1093,13 +1081,7 @@ async function handleInquiry(
     productIds = body.productIds
   }
 
-  let requestedQuantity: number | undefined
-  if (body.requestedQuantity !== undefined) {
-    if (typeof body.requestedQuantity !== 'number' || !Number.isFinite(body.requestedQuantity)) {
-      throw new AppError('validation_failed', 'requestedQuantity must be a finite number')
-    }
-    requestedQuantity = body.requestedQuantity
-  }
+  const { shippingAddress, preferredCallTime, requestedQuantity, honeypotValue } = fields
 
   if (body.hasValidMxRecord !== undefined && typeof body.hasValidMxRecord !== 'boolean') {
     throw new AppError('invalid_input', 'hasValidMxRecord must be a boolean')
@@ -1108,26 +1090,54 @@ async function handleInquiry(
     throw new AppError('invalid_input', 'syntheticProbe must be a boolean')
   }
 
+  const landingPath = optionalStringField(body, 'landingPath')
   const idempotencyKey = requireStringField(body, 'idempotencyKey')
   const buyerName = body.buyerName !== undefined || body.name === undefined ? requireStringField(body, 'buyerName') : requireStringField(body, 'name')
   const buyerEmail = body.buyerEmail !== undefined || body.email === undefined ? requireStringField(body, 'buyerEmail') : requireStringField(body, 'email')
   const buyerPhone = optionalStringField(body, 'buyerPhone') ?? optionalStringField(body, 'phone')
-  const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'company')
-  const message = requireStringField(body, 'message')
-  const typedCountry = [body.buyerCountry, body.country].find((value): value is string => typeof value === 'string' && value.trim() !== '')
-  const honeypotValue = optionalStringField(body, 'honeypotValue') ?? optionalStringField(body, 'honeypot')
-  const utmObj = body.utm !== null && typeof body.utm === 'object' && !Array.isArray(body.utm) ? (body.utm as Record<string, unknown>) : undefined
+  const companyName = optionalStringField(body, 'companyName') ?? optionalStringField(body, 'buyerCompany') ?? optionalStringField(body, 'company')
+  requireStringField(body, 'message')
+  const message = withProductLines(fields.text('message') as string, fields.productLines)
+
+  const typedCountry = optionalStringField(body, 'buyerCountry') ?? optionalStringField(body, 'country')
+
+  let utmObj: Record<string, unknown> | undefined
+  if (body.utm !== undefined && body.utm !== null) {
+    if (!isPlainRecord(body.utm)) {
+      throw new AppError('invalid_input', 'utm must be a JSON object')
+    }
+    for (const [uk, uv] of Object.entries(body.utm)) {
+      if (!KNOWN_UTM_OBJECT_KEYS.has(uk)) {
+        throw new AppError('invalid_input', `Unsupported utm key: ${uk.slice(0, 64)}`)
+      }
+      if (uv !== undefined && uv !== null && (typeof uv !== 'string' || uv.length > 256)) {
+        throw new AppError('invalid_input', `Invalid utm.${uk}`)
+      }
+    }
+    utmObj = body.utm
+  }
+
   const utmSource =
-    optionalStringField(body, 'utmSource') ?? optionalStringField(body, 'utm_source') ?? (utmObj ? optionalStringField(utmObj, 'source') : undefined)
+    optionalStringField(body, 'utmSource') ??
+    optionalStringField(body, 'utm_source') ??
+    (utmObj ? (optionalStringField(utmObj, 'source') ?? optionalStringField(utmObj, 'utm_source')) : undefined)
   const utmMedium =
-    optionalStringField(body, 'utmMedium') ?? optionalStringField(body, 'utm_medium') ?? (utmObj ? optionalStringField(utmObj, 'medium') : undefined)
+    optionalStringField(body, 'utmMedium') ??
+    optionalStringField(body, 'utm_medium') ??
+    (utmObj ? (optionalStringField(utmObj, 'medium') ?? optionalStringField(utmObj, 'utm_medium')) : undefined)
   const utmCampaign =
-    optionalStringField(body, 'utmCampaign') ?? optionalStringField(body, 'utm_campaign') ?? (utmObj ? optionalStringField(utmObj, 'campaign') : undefined)
-  const utmTerm = optionalStringField(body, 'utmTerm') ?? optionalStringField(body, 'utm_term') ?? (utmObj ? optionalStringField(utmObj, 'term') : undefined)
+    optionalStringField(body, 'utmCampaign') ??
+    optionalStringField(body, 'utm_campaign') ??
+    (utmObj ? (optionalStringField(utmObj, 'campaign') ?? optionalStringField(utmObj, 'utm_campaign')) : undefined)
+  const utmTerm =
+    optionalStringField(body, 'utmTerm') ??
+    optionalStringField(body, 'utm_term') ??
+    (utmObj ? (optionalStringField(utmObj, 'term') ?? optionalStringField(utmObj, 'utm_term')) : undefined)
   const utmContent =
-    optionalStringField(body, 'utmContent') ?? optionalStringField(body, 'utm_content') ?? (utmObj ? optionalStringField(utmObj, 'content') : undefined)
+    optionalStringField(body, 'utmContent') ??
+    optionalStringField(body, 'utm_content') ??
+    (utmObj ? (optionalStringField(utmObj, 'content') ?? optionalStringField(utmObj, 'utm_content')) : undefined)
   const sourceSocialPostId = optionalStringField(body, 'sourceSocialPostId')
-  const landingPath = optionalStringField(body, 'landingPath')
   const subject = optionalStringField(body, 'subject')
 
   const verifyChatHandoffOrTurnstile = async (): Promise<Response | null> => {
@@ -1184,14 +1194,14 @@ async function handleInquiry(
   if (pgEdge && resolvedSite) {
     // 同意不可推断：在核销一次性 Turnstile 令牌前完成明确同意与字段格式预校验
     const consent = parseExplicitJsonInquiryConsent(body.consent)
-    prevalidatePublicInquiryFields({
-      idempotencyKey,
-      buyerName,
-      buyerEmail,
-      buyerPhone,
-      companyName,
-      subject,
-    })
+    prevalidatePublicInquiryFields({ idempotencyKey, buyerEmail })
+    if (sourceSocialPostId !== undefined && !UUID_RE.test(sourceSocialPostId)) {
+      throw new AppError('invalid_input', 'sourceSocialPostId must be a valid UUID')
+    }
+    if (productIds !== undefined && (productIds.length > 50 || productIds.some((pid) => !UUID_RE.test(pid)))) {
+      throw new AppError('invalid_input', 'productIds must contain at most 50 valid UUIDs')
+    }
+    resolveBuyerCountry(typedCountry, message, request)
 
     const rateLimitFailure = checkPgPublicInquiryRateLimit(runtime, resolvedSite.tenantId, request, idempotencyKey, nowMs)
     if (rateLimitFailure) {
@@ -1264,6 +1274,8 @@ async function handleInquiry(
       buyerCompany: companyName ?? null,
       buyerCountry,
       subject: subject ?? null,
+      shippingAddress: shippingAddress ?? null,
+      preferredCallTime: preferredCallTime ?? null,
       language: pageLanguage(attribution.safeLandingPath),
       landingUrl: attribution.landingUrl,
       utm: attribution.utm,
@@ -1316,6 +1328,10 @@ async function handleInquiry(
     return jsonResponse(202, receipt, { noindex: true })
   }
 
+  if (!BASIC_EMAIL_RE.test(buyerEmail)) {
+    throw new AppError('validation_failed', 'email must be a valid email address')
+  }
+  resolveBuyerCountry(typedCountry, message, request)
   if (body.consent !== undefined || body.leadHandoffToken !== undefined) {
     parseExplicitJsonInquiryConsent(body.consent)
   }
@@ -1335,6 +1351,7 @@ async function handleInquiry(
     )
   }
 
+  const resolvedMemoryCountry = resolveBuyerCountry(typedCountry, message, request)
   const input: InquirySubmissionInput = {
     tenantId,
     idempotencyKey,
@@ -1343,14 +1360,16 @@ async function handleInquiry(
     buyerEmail,
     buyerPhone,
     companyName,
-    message,
+    message: resolvedMemoryCountry.message,
     productIds,
     requestedQuantity,
+    shippingAddress,
+    preferredCallTime,
     turnstileVerified: true,
     honeypotValue,
     hasValidMxRecord: body.hasValidMxRecord,
     sourceIpForRateLimit: extractClientIpForRateLimit(request),
-    resolvedCountryCode: resolveBuyerCountry(typedCountry, message, request).code,
+    resolvedCountryCode: resolvedMemoryCountry.code,
     utmSource,
     sourceSocialPostId,
     landingPath,

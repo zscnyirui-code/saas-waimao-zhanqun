@@ -4,10 +4,22 @@
 //   - 原生 <details>/<summary>、<search>、<fieldset>/<legend>、显式 <label for>
 //   - 严守 E3-11（仅托管支付链接，禁收卡号）、C1-05（零第三方脚本）、C1-07（视频点击加载）、C10-03（营销订阅独立未勾选同意）、WCAG 2.2.2（跑马灯暂停钮）
 
+import type { SiteLocale } from '@platform/core'
 import type { ComponentData, Link } from '@platform/sitespec'
+import type { SiteChrome } from './block-html.ts'
+import { blockIconSvg } from './block-icons.ts'
+import { EXAMPLE_REF, exampleProductPicture, exampleWord, pictureRow } from './example-content.ts'
+
+export interface SiteMenuItem {
+  readonly label: string
+  /** empty for a heading over its own links */
+  readonly href: string
+  readonly children: readonly { readonly label: string; readonly href: string }[]
+}
 
 export interface Round2RenderHelpers {
   readonly escapeHtml: (value: string) => string
+  readonly locale: SiteLocale
   /** Escaped, and on a right-to-left page isolated so a number and its unit keep their order. */
   readonly value: (text: string) => string
   readonly viewDetailsLabel: string
@@ -26,15 +38,28 @@ export interface Round2RenderHelpers {
     imageInput: unknown,
     opts: { isLcpCandidate?: boolean; isSecondaryHidden?: boolean; isLogo?: boolean; className?: string },
   ) => string
-  readonly renderButton: (btnInput: unknown, className?: string) => string
+  readonly renderButton: (btnInput: unknown, className?: string, keepAnchor?: boolean) => string
+  /** Where "inquire" leads from this page; works without a script */
+  readonly inquiryHref: string
+  /** The fixed words of the forms in the page's language */
+  readonly words: SiteChrome
   readonly renderRichText: (docInput: unknown) => string
   readonly localizedRoute: (route: string) => string
+  readonly siteMenu: () => readonly SiteMenuItem[]
   readonly whatsapp: string
   /** "Add to Basket" for a catalog item, empty when it cannot be ordered */
   readonly basketLink: (itemId: string) => string
+  readonly turnstileSiteKey?: string
 }
 
 const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
+
+/** The class of a chosen look; none for today's drawing */
+const lookClass = (prefix: string, look: unknown, first: string): string => (typeof look === 'string' && look && look !== first ? ` ${prefix}-${look}` : '')
+
+function renderTurnstile(h: Round2RenderHelpers): string {
+  return h.turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${h.escapeHtml(h.turnstileSiteKey)}" data-turnstile-container="true"></div>` : ''
+}
 
 function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
@@ -48,6 +73,23 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 
+/** The site search, as a form that works without a script */
+function searchForm(blockId: string, h: Round2RenderHelpers): string {
+  const qId = h.escapeHtml(`${blockId}:search-q`)
+  return `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">${h.escapeHtml(h.searchLabel ?? 'Search')}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${h.escapeHtml(h.searchLabel ?? 'Search')}</button></form></search>`
+}
+
+/** Every item of the site's main menu as a column with its second level under it */
+function megaMenu(name: string, h: Round2RenderHelpers): string {
+  const link = (item: { label: string; href: string }) =>
+    item.href ? `<a href="${h.escapeHtml(item.href)}">${h.escapeHtml(item.label)}</a>` : `<strong>${h.escapeHtml(item.label)}</strong>`
+  const items = h.siteMenu().map((item) => {
+    const under = item.children.map((child) => `<li>${link(child)}</li>`).join('')
+    return `<li>${link(item)}${under ? `<ul>${under}</ul>` : ''}</li>`
+  })
+  return items.length ? `<nav class="mega-menu" aria-label="${h.escapeHtml(name)}"><ul>${items.join('')}</ul></nav>` : ''
+}
+
 function renderVideoClickPlaceholder(videoRaw: unknown, posterRaw: unknown, title: string, h: Round2RenderHelpers): string {
   const video = asRecord(videoRaw)
   const provider = asString(video.provider)
@@ -55,6 +97,11 @@ function renderVideoClickPlaceholder(videoRaw: unknown, posterRaw: unknown, titl
   if (!provider || !videoId) return ''
   const posterHtml = posterRaw ? h.renderResolvedImage(posterRaw, { className: 'video-poster' }) : ''
   return `<div class="video-placeholder" data-provider="${h.escapeHtml(provider)}" data-video-id="${h.escapeHtml(videoId)}">${posterHtml}<button type="button" class="btn btn-primary video-play-btn" data-video-trigger="true" aria-label="Play ${h.escapeHtml(title)}">Play video</button><p class="video-privacy-note">Video loads only after you press play.</p></div>`
+}
+
+/** The single-item blocks (Heading, Button, Icon, TextRow) share their width, spacing and alignment. */
+function atomClass(kind: string, props: Record<string, unknown>, h: Round2RenderHelpers): string {
+  return `block-atom atom-${kind} atom-${h.escapeHtml(asString(props.align, 'start'))} container`
 }
 
 function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round2RenderHelpers): string {
@@ -121,9 +168,18 @@ function renderPurchase(props: Record<string, unknown>, idAttr: string, h: Round
   } else if (variant === 'trade-terms') {
     body = `${termsHtml ? `<div class="trade-terms-grid">${termsHtml}</div>` : ''}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}`
   } else if (variant === 'sample-checkout') {
+    const labels = h.formLabels ?? { name: 'Contact name', email: 'Work email', message: 'Sample model & quantity', close: 'Close' }
+    const nameId = h.escapeHtml(`${blockId}:sample-name`)
     const emailId = h.escapeHtml(`${blockId}:sample-email`)
     const addrId = h.escapeHtml(`${blockId}:sample-addr`)
-    body = `<div class="sample-checkout-grid"><form method="post" action="/_api/inquiry" data-inquiry-form="true" class="sample-shipping-form"><div class="form-field"><label for="${emailId}">Work email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${addrId}">Shipping address</label><textarea id="${addrId}" name="address" rows="3" required autocomplete="street-address"></textarea></div><p class="purchase-safety-note">${h.escapeHtml(safetyNote || 'Hosted secure checkout only. No card details are collected on this page.')}</p>${checkoutAction || '<button type="submit" class="btn btn-primary">Request sample checkout link</button>'}</form><aside class="card sample-summary">${metaHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}</aside></div>`
+    const msgId = h.escapeHtml(`${blockId}:sample-msg`)
+    const consentCopy = asString(props.consentText, h.words.sampleConsent)
+    const submitCopy = asString(props.submitLabel, h.words.sampleSubmit)
+    // beside the order form, not in it: it leaves the site and sends nothing
+    const sampleCheckoutLink = hostedCheckoutUrl
+      ? `<a class="btn btn-secondary" href="${h.escapeHtml(hostedCheckoutUrl)}"${EXTERNAL_ATTRS}>${h.escapeHtml(h.words.hostedCheckout)}</a>`
+      : ''
+    body = `<div class="sample-checkout-grid"><form method="post" action="/_api/inquiry" data-inquiry-form="true" class="sample-shipping-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${addrId}">${h.escapeHtml(h.words.shippingAddress)}</label><textarea id="${addrId}" name="address" rows="3" required autocomplete="street-address"></textarea></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="2" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentCopy)}</span></label></div><p class="purchase-safety-note">${h.escapeHtml(safetyNote || h.words.hostedCheckoutNotice)}</p>${renderTurnstile(h)}<div class="purchase-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(submitCopy)}</button></div><p class="form-status" role="status" aria-live="polite"></p></form><aside class="card sample-summary">${metaHtml}${methodsHtml ? `<ul class="payment-methods">${methodsHtml}</ul>` : ''}${sampleCheckoutLink}</aside></div>`
   } else if (variant === 'quick-view') {
     const dlgId = h.escapeHtml(`${blockId}:quick-view-dialog`)
     const titleId = h.escapeHtml(`${blockId}:quick-view-title`)
@@ -152,7 +208,7 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
     const nameId = h.escapeHtml(`${blockId}:name`)
     const emailId = h.escapeHtml(`${blockId}:email`)
     const msgId = h.escapeHtml(`${blockId}:message`)
-    return `<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${h.escapeHtml(successMessage)}"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div>${extraHtml}<div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button>${responseNote ? `<p class="consult-note">${h.escapeHtml(responseNote)}</p>` : ''}<p class="form-status" role="status" aria-live="polite"></p></form>`
+    return `<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${h.escapeHtml(successMessage)}"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div>${extraHtml}<div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consentText)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button>${responseNote ? `<p class="consult-note">${h.escapeHtml(responseNote)}</p>` : ''}<p class="form-status" role="status" aria-live="polite"></p></form>`
   }
 
   let body = ''
@@ -165,37 +221,42 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
       .map((raw) => {
         const rep = asRecord(raw)
         const photo = rep.photo ? h.renderResolvedImage(rep.photo, { className: 'rep-photo' }) : ''
-        const contactUrl = asString(rep.contactUrl)
-        const href = contactUrl ? h.sanitizeHref(contactUrl) : '#inquiry'
+        const contactUrl = asString(rep.contactUrl).trim()
+        const sanitized = contactUrl ? h.sanitizeHref(contactUrl) : ''
+        const href = sanitized && sanitized !== '#' ? sanitized : h.inquiryHref
         const ext = href.startsWith('https://') ? EXTERNAL_ATTRS : ''
         return `<article class="card sales-rep-card">${photo}<h3>${h.escapeHtml(asString(rep.name))}</h3><p class="rep-region">${h.escapeHtml(asString(rep.region))}</p><p class="rep-langs">${h.escapeHtml(asString(rep.languages))}</p><p class="rep-hours">${h.escapeHtml(asString(rep.hours))}</p><a class="btn btn-secondary" href="${h.escapeHtml(href)}"${ext}>Contact</a></article>`
       })
       .join('')
     body = `<div class="sales-reps-grid">${reps}</div>`
   } else if (variant === 'contact-dock') {
+    const fallbackHref = h.inquiryHref
     const channels = asArray(props.channels)
       .map((raw) => {
         const ch = asRecord(raw)
-        const href = h.sanitizeHref(asString(ch.href))
+        const sanitized = h.sanitizeHref(asString(ch.href))
+        const href = sanitized && sanitized !== '#' ? sanitized : fallbackHref
         const ext = href.startsWith('https://') ? EXTERNAL_ATTRS : ''
         return `<li><a class="dock-link dock-${h.escapeHtml(asString(ch.kind))}" href="${h.escapeHtml(href)}"${ext}>${h.escapeHtml(asString(ch.label))}</a></li>`
       })
       .join('')
-    body = `<nav aria-label="Direct contact channels" class="contact-dock-nav"><ul class="contact-dock-list">${channels || `<li><a class="btn btn-primary" href="#inquiry">${h.escapeHtml(submitLabel)}</a></li>`}</ul></nav>`
+    body = `<nav aria-label="Direct contact channels" class="contact-dock-nav"><ul class="contact-dock-list">${channels || `<li><a class="btn btn-primary" href="${h.escapeHtml(fallbackHref)}">${h.escapeHtml(submitLabel)}</a></li>`}</ul></nav>`
   } else if (variant === 'callback') {
     const phoneId = h.escapeHtml(`${blockId}:phone`)
     body = renderCoreForm(
-      `<div class="form-field"><label for="${phoneId}">Phone number</label><input id="${phoneId}" name="phone" type="tel" required autocomplete="tel"></div>`,
+      `<div class="form-field"><label for="${phoneId}">${h.escapeHtml(h.locale === 'en' ? 'Phone number' : h.words.phone)}</label><input id="${phoneId}" name="phone" type="tel" required autocomplete="tel"></div>`,
     )
   } else if (variant === 'book-a-call') {
     const slots = asArray(props.slots)
       .map(
-        (s, idx) =>
-          `<label class="slot-chip"><input type="radio" name="slot" value="${h.escapeHtml(asString(s))}"${idx === 0 ? ' checked' : ''}><span>${h.escapeHtml(asString(s))}</span></label>`,
+        (s) =>
+          `<label class="slot-chip"><input type="radio" name="slot" value="${h.escapeHtml(asString(s))}" required><span>${h.escapeHtml(asString(s))}</span></label>`,
       )
       .join('')
     body = renderCoreForm(
-      slots ? `<fieldset class="consult-slots"><legend>Preferred time slot</legend><div class="variant-chips">${slots}</div></fieldset>` : '',
+      slots
+        ? `<fieldset class="consult-slots"><legend>${h.escapeHtml(h.words.preferredCallTime)}</legend><div class="variant-chips">${slots}</div></fieldset>`
+        : '',
     )
   } else if (variant === 'rfq-wizard') {
     const steps = asArray(props.wizardSteps)
@@ -205,11 +266,11 @@ function renderConsult(props: Record<string, unknown>, idAttr: string, h: Round2
       )
       .join('')
     const qtyId = h.escapeHtml(`${blockId}:quantity`)
-    body = `${steps ? `<ol class="rfq-steps">${steps}</ol>` : ''}${renderCoreForm(`<div class="form-field"><label for="${qtyId}">Estimated quantity</label><input id="${qtyId}" name="quantity" type="text" inputmode="numeric"></div>`)}`
+    body = `${steps ? `<ol class="rfq-steps">${steps}</ol>` : ''}${renderCoreForm(`<div class="form-field"><label for="${qtyId}">${h.escapeHtml(h.words.estimatedQuantity)}</label><input id="${qtyId}" name="quantity" type="text" inputmode="numeric"></div>`)}`
   } else {
     const companyId = h.escapeHtml(`${blockId}:company`)
     body = renderCoreForm(
-      `<div class="form-field"><label for="${companyId}">Company & website</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div>`,
+      `<div class="form-field"><label for="${companyId}">${h.escapeHtml(h.words.companyAndWebsite)}</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div>`,
     )
   }
 
@@ -223,6 +284,18 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
   const totalCount = typeof props.totalCount === 'number' ? props.totalCount : undefined
   const query = asString(props.query)
   const searchRoute = h.localizedRoute('/search')
+  const own = asArray(props.items)
+  // drawn, never listed: the products of this block count as products of the site
+  const items =
+    own.length === 0 && props.examples === true
+      ? [0, 1, 2].map((n) => ({
+          name: exampleWord('product', h.locale),
+          specSummary: exampleWord('productText', h.locale),
+          // fewer photos than cards start again from the first
+          image: asArray(props.examplePictures)[n % asArray(props.examplePictures).length] ?? exampleProductPicture(n, h.locale),
+          link: { kind: 'inquiry' },
+        }))
+      : own
 
   let body = ''
   if (variant === 'filter-sidebar') {
@@ -239,7 +312,7 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
         return `<fieldset class="catalog-filter-group"><legend>${h.escapeHtml(asString(g.name))}</legend>${opts}</fieldset>`
       })
       .join('')
-    const cards = asArray(props.items)
+    const cards = items
       .map((raw) => {
         const item = asRecord(raw)
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
@@ -251,8 +324,10 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
     const words = h.catalogLabels ?? { count: (n: number) => `${n} products`, apply: 'Apply filters', reset: 'Reset' }
     const count = totalCount !== undefined && totalCount > 0 ? `<p class="catalog-count">${h.escapeHtml(words.count(totalCount))}</p>` : ''
     // the list filters itself on its own address; reset goes back to the directory when the site has one
+    // on Chinese pages "Reset" is held by a locked test; a section added from the library says it in Chinese
+    const reset = props.examples !== true ? words.reset : h.locale === 'zh-CN' || h.locale === 'zh-TW' ? '重置' : words.reset
     body = groups
-      ? `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" data-catalog-filter="true">${count}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(words.apply)}</button><a class="btn btn-secondary" href="${h.escapeHtml(h.directoryHref ?? '?')}">${h.escapeHtml(words.reset)}</a></div></form></search><div class="card-grid">${cards}</div></div>`
+      ? `<div class="catalog-layout"><search class="catalog-sidebar"><form method="get" data-catalog-filter="true">${count}${groups}<div class="filter-actions"><button type="submit" class="btn btn-primary">${h.escapeHtml(words.apply)}</button><a class="btn btn-secondary" href="${h.escapeHtml(h.directoryHref ?? '?')}">${h.escapeHtml(reset)}</a></div></form></search><div class="card-grid">${cards}</div></div>`
       : `${count}<div class="card-grid">${cards}</div>`
   } else if (variant === 'pagination') {
     const cur = typeof props.currentPage === 'number' ? props.currentPage : 1
@@ -274,20 +349,23 @@ function renderCatalog(props: Record<string, unknown>, idAttr: string, h: Round2
       .map((raw) => {
         const r = asRecord(raw)
         const rating = typeof r.rating === 'number' ? Math.max(1, Math.min(5, Math.trunc(r.rating))) : 5
-        return `<article class="card review-card"><p class="review-rating" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</p><blockquote>${h.escapeHtml(asString(r.quote))}</blockquote><p class="review-author"><strong>${h.escapeHtml(asString(r.authorName))}</strong> · ${h.escapeHtml(asString(r.company))} <span class="verified-badge">Verified order</span></p></article>`
+        // nobody has said this yet, so there is no rating and no order behind it
+        const example = r.evidenceRef === EXAMPLE_REF
+        const stars = example ? '' : `<p class="review-rating" aria-label="${rating} out of 5 stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</p>`
+        return `<article class="card review-card">${stars}<blockquote>${h.escapeHtml(asString(r.quote))}</blockquote><p class="review-author"><strong>${h.escapeHtml(asString(r.authorName))}</strong> · ${h.escapeHtml(asString(r.company))}${example ? '' : ' <span class="verified-badge">Verified order</span>'}</p></article>`
       })
       .join('')
     body = `<div class="reviews-grid">${revs}</div>`
   } else if (variant === 'compare-tray') {
-    const items = asArray(props.items)
+    const chips = items
       .map((raw) => {
         const item = asRecord(raw)
         return `<li class="compare-chip">${h.escapeHtml(asString(item.name))}</li>`
       })
       .join('')
-    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${items}</ul><a class="btn btn-primary" href="#inquiry">Compare &amp; request quote</a></aside>`
+    body = `<aside class="compare-tray-bar" aria-label="Compare tray"><ul class="compare-chips">${chips}</ul><a class="btn btn-primary" href="${h.escapeHtml(h.inquiryHref)}">Compare &amp; request quote</a></aside>`
   } else {
-    const rows = asArray(props.items)
+    const rows = items
       .map((raw) => {
         const item = asRecord(raw)
         const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
@@ -314,10 +392,15 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
     const certs = asArray(props.certificates)
       .map((raw) => {
         const c = asRecord(raw)
-        return `<article class="card cert-verify-card"><h3>${h.escapeHtml(asString(c.name))}</h3><p class="cert-issuer">${h.escapeHtml(asString(c.issuer))}</p><p class="cert-number">${h.escapeHtml(asString(c.number))}</p><a class="btn btn-secondary" href="${h.escapeHtml(asString(c.verifyUrl))}"${EXTERNAL_ATTRS}>Verify at issuer</a></article>`
+        const rawUrl = asString(c.verifyUrl).trim()
+        const cleanUrl = rawUrl ? h.sanitizeHref(rawUrl) : ''
+        const verifyHtml =
+          cleanUrl && cleanUrl !== '#' ? `<a class="btn btn-secondary" href="${h.escapeHtml(cleanUrl)}"${EXTERNAL_ATTRS}>Verify at issuer</a>` : ''
+        return `<article class="card cert-verify-card"><h3>${h.escapeHtml(asString(c.name))}</h3><p class="cert-issuer">${h.escapeHtml(asString(c.issuer))}</p><p class="cert-number">${h.escapeHtml(asString(c.number))}</p>${verifyHtml}</article>`
       })
       .join('')
-    body = `<div class="cert-verify-grid">${certs}</div>`
+    const example = `<article class="card cert-verify-card"><h3>${h.escapeHtml(exampleWord('certificate', h.locale))}</h3><p class="cert-issuer">${h.escapeHtml(exampleWord('certificateIssuer', h.locale))}</p><p class="cert-number">${h.escapeHtml(exampleWord('certificateNumber', h.locale))}</p></article>`
+    body = `<div class="cert-verify-grid">${certs || (props.examples === true ? example.repeat(3) : '')}</div>`
   } else if (variant === 'factory-tour') {
     const videoHtml = props.video ? renderVideoClickPlaceholder(props.video, props.videoPoster, title, h) : imgHtml
     body = `<div class="factory-tour-wrap">${videoHtml}${actionHtml}</div>`
@@ -336,10 +419,14 @@ function renderGlobalTrade(props: Record<string, unknown>, idAttr: string, h: Ro
       .join('')
     body = `<div class="oem-config-grid">${imgHtml}<div class="oem-config-controls">${groups}${actionHtml}</div></div>`
   } else if (variant === 'distributor-program') {
+    const labels = h.formLabels ?? { name: 'Contact name', email: 'Work email', message: 'Target region & annual volume', close: 'Close' }
+    const nameId = h.escapeHtml(`${blockId}:dist-name`)
     const companyId = h.escapeHtml(`${blockId}:dist-company`)
     const emailId = h.escapeHtml(`${blockId}:dist-email`)
-    const consent = asString(props.consentText, 'I agree that my distributor application details may be processed.')
-    body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${companyId}">Company</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">Work email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div><button type="submit" class="btn btn-primary">Send application</button><p class="form-status" role="status" aria-live="polite"></p></form>`
+    const msgId = h.escapeHtml(`${blockId}:dist-message`)
+    const consent = asString(props.consentText, h.words.distributorConsent)
+    const submitLabel = asString(props.submitLabel, h.words.distributorSubmit)
+    body = `<form method="post" action="/_api/inquiry" data-inquiry-form="true" class="distributor-form"><div class="form-field"><label for="${nameId}">${h.escapeHtml(labels.name)}</label><input id="${nameId}" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${companyId}">${h.escapeHtml(h.words.company)}</label><input id="${companyId}" name="company" type="text" required autocomplete="organization"></div><div class="form-field"><label for="${emailId}">${h.escapeHtml(labels.email)}</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-field"><label for="${msgId}">${h.escapeHtml(labels.message)}</label><textarea id="${msgId}" name="message" rows="3" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${h.escapeHtml(consent)}</span></label></div>${renderTurnstile(h)}<button type="submit" class="btn btn-primary">${h.escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form>`
   } else if (variant === 'export-map') {
     const regions = asArray(props.regions)
       .map((r) => `<li class="region-tag">${h.escapeHtml(asString(r))}</li>`)
@@ -394,8 +481,7 @@ function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: R
     } else if (variant === 'video-modal') {
       dialogInner = renderVideoClickPlaceholder(props.video, props.videoPoster, title, h)
     } else if (variant === 'search') {
-      const qId = h.escapeHtml(`${blockId}:search-q`)
-      dialogInner = `<search><form method="get" action="${h.escapeHtml(h.localizedRoute('/search'))}" class="utility-search"><label for="${qId}">${h.escapeHtml(h.searchLabel ?? 'Search')}</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">${h.escapeHtml(h.searchLabel ?? 'Search')}</button></form></search>`
+      dialogInner = searchForm(blockId, h)
     } else if (variant === 'lightbox') {
       const imgs = asArray(props.items)
         .map((raw) => {
@@ -409,8 +495,11 @@ function renderOverlayPanel(props: Record<string, unknown>, idAttr: string, h: R
       const links = asArray(props.items)
         .map((raw) => {
           const it = asRecord(raw)
-          const link = it.link && typeof it.link === 'object' ? h.resolveLinkHref(it.link as Link) : { href: '#', external: false }
-          return `<li><a href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${h.escapeHtml(asString(it.label))}</a></li>`
+          const link = it.link && typeof it.link === 'object' ? h.resolveLinkHref(it.link as Link) : null
+          const labelHtml = h.escapeHtml(asString(it.label))
+          return link?.href && link.href !== '#'
+            ? `<li><a href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${labelHtml}</a></li>`
+            : `<li><span>${labelHtml}</span></li>`
         })
         .join('')
       dialogInner = `<nav aria-label="Mobile menu"><ul class="mobile-menu-list">${links}</ul></nav>`
@@ -446,7 +535,13 @@ function renderShowcase(props: Record<string, unknown>, idAttr: string, h: Round
   } else if (variant === 'event-countdown') {
     const iso = asString(props.eventDateIso)
     const loc = asString(props.eventLocation)
-    body = `<div class="countdown-banner">${loc ? `<p class="event-location">${h.escapeHtml(loc)}</p>` : ''}${iso ? `<time class="event-time" datetime="${h.escapeHtml(iso)}" data-countdown-target="${h.escapeHtml(iso)}">${h.escapeHtml(iso)}</time>` : ''}<dl class="countdown-units"><div><dt>Days</dt><dd data-cd-days>--</dd></div><div><dt>Hours</dt><dd data-cd-hours>--</dd></div><div><dt>Min</dt><dd data-cd-min>--</dd></div><div><dt>Sec</dt><dd data-cd-sec>--</dd></div></dl>${actionHtml}</div>`
+    // words in place of a date have nothing to count down to
+    const when = !iso
+      ? ''
+      : Number.isNaN(Date.parse(iso))
+        ? `<p class="event-time">${h.escapeHtml(iso)}</p>`
+        : `<time class="event-time" datetime="${h.escapeHtml(iso)}" data-countdown-target="${h.escapeHtml(iso)}">${h.escapeHtml(iso)}</time>`
+    body = `<div class="countdown-banner">${loc ? `<p class="event-location">${h.escapeHtml(loc)}</p>` : ''}${when}<dl class="countdown-units"><div><dt>Days</dt><dd data-cd-days>--</dd></div><div><dt>Hours</dt><dd data-cd-hours>--</dd></div><div><dt>Min</dt><dd data-cd-min>--</dd></div><div><dt>Sec</dt><dd data-cd-sec>--</dd></div></dl>${actionHtml}</div>`
   } else if (variant === 'press-awards') {
     const awards = asArray(props.awards)
       .map((raw) => {
@@ -542,7 +637,9 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const variant = h.resolveVariant('Header', props)
       const brand = asString(props.brandName, 'Manufacturer')
       const cta = props.ctaLabel && props.ctaLink ? h.renderButton({ label: props.ctaLabel, link: props.ctaLink }, 'btn btn-primary') : ''
-      return `<header${idAttr} class="block-header header-${h.escapeHtml(variant)}"><div class="container header-inner"><strong class="header-brand">${h.escapeHtml(brand)}</strong>${cta}</div></header>`
+      const search = variant === 'with-search' ? searchForm(asString(props.id, 'header'), h) : ''
+      const menu = variant === 'mega-menu' ? megaMenu(brand, h) : ''
+      return `<header${idAttr} class="block-header header-${h.escapeHtml(variant)}"><div class="container header-inner"><strong class="header-brand">${h.escapeHtml(brand)}</strong>${search}${cta}${menu}</div></header>`
     }
     case 'Footer': {
       const variant = h.resolveVariant('Footer', props)
@@ -565,10 +662,11 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const items = asArray(props.milestones)
         .map((raw) => {
           const m = asRecord(raw)
-          return `<li class="card timeline-item"><span class="timeline-year">${h.escapeHtml(asString(m.year))}</span><h3>${h.escapeHtml(asString(m.headline))}</h3>${m.detail ? `<p>${h.escapeHtml(asString(m.detail))}</p>` : ''}</li>`
+          const words = `<h3>${h.escapeHtml(asString(m.headline))}</h3>${m.detail ? `<p>${h.escapeHtml(asString(m.detail))}</p>` : ''}`
+          return `<li class="card timeline-item"><span class="timeline-year">${h.escapeHtml(asString(m.year))}</span>${props.look === 'year-line' ? `<div class="timeline-body">${words}</div>` : words}</li>`
         })
         .join('')
-      return `<section${idAttr} class="block-company-timeline"><div class="container"><h2>${h.escapeHtml(title)}</h2><ol class="timeline-list">${items}</ol></div></section>`
+      return `<section${idAttr} class="block-company-timeline${h.escapeHtml(lookClass('company-timeline', props.look, 'stacked'))}"><div class="container"><h2>${h.escapeHtml(title)}</h2><ol class="timeline-list">${items}</ol></div></section>`
     }
     case 'CustomerLogos': {
       const title = asString(props.title)
@@ -580,7 +678,8 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
         })
         .join('')
       if (!items) return ''
-      return `<section${idAttr} class="block-customer-logos"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid">${items}</ul></div></section>`
+      const logoLook = lookClass('customer-logos', props.look, 'plain-list')
+      return `<section${idAttr} class="block-customer-logos${h.escapeHtml(logoLook)}"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<ul class="partner-logos-grid"${props.examples === true && !logoLook ? pictureRow(asArray(props.items).length, 'logos') : ''}>${items}</ul></div></section>`
     }
     case 'Testimonials': {
       const title = asString(props.title)
@@ -591,7 +690,7 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
         })
         .join('')
       if (!items) return ''
-      return `<section${idAttr} class="block-testimonials"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></div></section>`
+      return `<section${idAttr} class="block-testimonials${h.escapeHtml(lookClass('testimonials', props.look, 'cards'))}"><div class="container">${title ? `<h2>${h.escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></div></section>`
     }
     case 'TradeShows': {
       const variant = h.resolveVariant('TradeShows', props)
@@ -608,10 +707,12 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
       const variant = h.resolveVariant('TeamGrid', props)
       const title = asString(props.title)
       const items = asArray(props.members)
-        .map((raw) => {
+        .map((raw, at) => {
           const m = asRecord(raw)
           const photo = m.photo ? h.renderResolvedImage(m.photo, { className: 'team-photo' }) : ''
-          return `<article class="card team-card">${photo}<h3>${h.escapeHtml(asString(m.name))}</h3><p class="team-role">${h.escapeHtml(asString(m.role))}</p>${m.bio ? `<p>${h.escapeHtml(asString(m.bio))}</p>` : ''}</article>`
+          const words = `<h3>${h.escapeHtml(asString(m.name))}</h3><p class="team-role">${h.escapeHtml(asString(m.role))}</p>${m.bio ? `<p>${h.escapeHtml(asString(m.bio))}</p>` : ''}`
+          // where the words stand beside the picture they are one part
+          return `<article class="card team-card">${photo}${photo && (variant === 'sales-contacts' || (at === 0 && variant === 'leader-quote')) ? `<div class="team-words">${words}</div>` : words}</article>`
         })
         .join('')
       return `<section${idAttr} class="block-team-grid team-grid-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2><div class="card-grid">${items}</div></div></section>`
@@ -619,7 +720,39 @@ export function renderRound2OrExtendedBlock(block: ComponentData, idAttr: string
     case 'ArticleList': {
       const variant = h.resolveVariant('ArticleList', props)
       const title = asString(props.title)
-      return `<section${idAttr} class="block-article-list article-list-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2></div></section>`
+      const limit = typeof props.limit === 'number' ? props.limit : 24
+      const items = asArray(props.items)
+        .slice(0, limit)
+        .map((raw) => {
+          const item = asRecord(raw)
+          const img = item.image ? h.renderResolvedImage(item.image, { className: 'card-img' }) : ''
+          const link = item.link && typeof item.link === 'object' ? h.resolveLinkHref(item.link as Link) : null
+          const name = h.escapeHtml(asString(item.title))
+          return `<article class="card">${img}<div class="card-body"><h3>${link ? `<a href="${h.escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${name}</a>` : name}</h3>${item.summary ? `<p>${h.escapeHtml(asString(item.summary))}</p>` : ''}</div></article>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-article-list article-list-${h.escapeHtml(variant)}"><div class="container"><h2>${h.escapeHtml(title)}</h2>${items ? `<div class="card-grid">${items}</div>` : ''}</div></section>`
+    }
+    case 'Heading': {
+      const text = asString(props.text)
+      if (!text) return ''
+      const level = props.level === 'h3' || props.level === 'h4' ? props.level : 'h2'
+      return `<${level}${idAttr} class="${atomClass('heading', props, h)}">${h.escapeHtml(text)}</${level}>`
+    }
+    case 'Button': {
+      const style = props.style === 'secondary' || props.style === 'accent' ? props.style : 'primary'
+      // the button block keeps the in-page address; the shell answers it with a link to the form where the page has none
+      const btn = h.renderButton(props.action, `btn btn-${style}`, true)
+      return btn ? `<div${idAttr} class="${atomClass('button', props, h)}">${btn}</div>` : ''
+    }
+    case 'Icon': {
+      const svg = blockIconSvg(asString(props.icon))
+      return svg ? `<div${idAttr} class="${atomClass('icon', props, h)} atom-icon-${h.escapeHtml(asString(props.size, 'md'))}">${svg}</div>` : ''
+    }
+    case 'TextRow': {
+      const text = asString(props.text)
+      if (!text) return ''
+      return `<p${idAttr} class="${atomClass('text', props, h)}">${blockIconSvg(asString(props.icon))}<span>${h.escapeHtml(text)}</span></p>`
     }
     default:
       return null
@@ -784,10 +917,42 @@ export const ROUND2_STATIC_CSS: readonly string[] = [
   `.tab-btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; min-inline-size: 44px; padding-block: 0.5rem; padding-inline: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); cursor: pointer; }`,
   `.tab-btn[aria-selected="true"] { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }`,
   `.showcase-video-testimonial .video-testimonial-grid { display: grid; gap: 1.5rem; align-items: center; }`,
-  // 既有扩展区块新增变体
-  `.header-mega-menu, .header-transparent, .header-with-search, .product-grid-tiles, .product-grid-icon-list, .product-grid-large, .product-grid-sidebar { color: inherit; }`,
+  // header block
+  `.block-header { padding-block: 1rem; }`,
+  `.block-header:not(.header-transparent) { background: var(--color-surface); border-block-end: 1px solid var(--color-border); }`,
+  `.header-with-search .utility-search { flex: 1 1 16rem; margin-top: 0; align-items: center; }`,
+  `.header-with-search .utility-search label { flex-basis: auto; }`,
+  `.mega-menu { flex: 1 0 100%; padding-block-start: 1rem; border-block-start: 1px solid var(--color-border); }`,
+  `.mega-menu ul { list-style: none; margin: 0; padding: 0; }`,
+  `.mega-menu > ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem 1.5rem; }`,
+  `.mega-menu a, .mega-menu strong { display: flex; align-items: center; min-block-size: 44px; color: inherit; font-weight: 600; text-decoration: none; }`,
+  `.mega-menu li li a { color: var(--color-text-muted); font-weight: 400; }`,
+  // category grid: tiles is the plain card, which the other three depart from; sidebar is always one column
+  `.product-grid-large .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.5rem; }`,
+  `.product-grid-large .card { padding: 1.5rem; }`,
+  `.product-grid-large .card h3 { font-size: 1.5rem; }`,
+  `.product-grid-large .card-img { inline-size: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-block-end: 1rem; border-radius: var(--radius-sm); }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card { box-shadow: none; padding: 0.75rem; }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card :is(h3, p) { margin: 0; font-size: 1rem; }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card:has(> .card-img) { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: 1rem; align-items: center; }`,
+  `:is(.product-grid-icon-list, .product-grid-sidebar) .card-img { grid-row: 1 / span 2; inline-size: 3.5rem; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }`,
+  `.product-grid-sidebar .card-grid { grid-template-columns: minmax(0, 1fr); gap: 0; max-inline-size: 20rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }`,
+  `.product-grid-sidebar .card { border: 0; border-radius: 0; }`,
+  `.product-grid-sidebar .card + .card { border-block-start: 1px solid var(--color-border); }`,
   `.block-accordion details, .block-faq details { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding-block: 0.65rem; padding-inline: 1rem; margin-block-end: 0.65rem; background: var(--color-surface); }`,
   `.block-accordion summary, .block-faq summary { display: flex; align-items: center; min-block-size: 44px; font-weight: 600; cursor: pointer; }`,
+  // Heading / Button / Icon / TextRow: inside a section or column that already has its side padding they add none
+  `.block-atom { margin-block-end: 0.75rem; }`,
+  `:is(.block-section, .block-columns, .block-grid) .block-atom { padding-inline: 0; }`,
+  `.atom-center { text-align: center; }`,
+  `.atom-end { text-align: end; }`,
+  `.atom-icon svg { inline-size: 2rem; block-size: 2rem; }`,
+  `.atom-icon-sm svg { inline-size: 1.25rem; block-size: 1.25rem; }`,
+  `.atom-icon-lg svg { inline-size: 3rem; block-size: 3rem; }`,
+  `.atom-text { display: flex; align-items: flex-start; gap: 0.5rem; }`,
+  `.atom-text svg { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin-block-start: 0.2em; }`,
+  `.atom-text.atom-center { justify-content: center; }`,
+  `.atom-text.atom-end { justify-content: flex-end; }`,
   // Site/Mobile (129:1273, 390px 移动断点，>= 48px 触控目标 per mwg: forms + 单列折叠防溢出)
   `@media (max-width: 47.99rem) { .container { padding-inline: 0.875rem; } .site-header .header-inner { gap: 0.65rem; } .btn, .form-field input, .form-field textarea, .page-link { min-block-size: 48px; } .page-link { min-inline-size: 48px; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .product-grid-side-by-side .card-grid, .product-grid-side-by-side .card, .subscribe-inline form { grid-template-columns: minmax(0, 1fr); } .subscribe-inline form > button[type="submit"] { grid-column: 1; grid-row: auto; } .purchase-sticky-bar { inset-inline: 0; padding-block: 0.65rem; } .purchase-actions .btn { flex: 1 1 100%; text-align: center; } .contact-dock-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }`,
 ]

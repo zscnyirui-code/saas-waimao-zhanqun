@@ -5,7 +5,7 @@ import { type FactRefLocation, MAX_CONTENT_DEPTH, scanFactRefs, type SiteLocale 
 import type { z } from 'zod'
 import type { BlockRegistry } from './block.ts'
 import { type ComponentData, componentSchema, isValidRoute, PAGE_TYPES, type PageData, type PageType, pageDataSchema, pageDocumentSchema, REQUIRED_PAGE_TYPES, SINGLETON_PAGE_TYPES, walkBlocks } from './page.ts'
-import { idSchema } from './primitives.ts'
+import { idSchema, MAX_BLOCKS_PER_PAGE } from './primitives.ts'
 import { type SiteSettings, siteSettingsSchema } from './site.ts'
 
 export type IssueLevel = 'error' | 'warning'
@@ -21,7 +21,7 @@ export interface Issue {
 }
 
 export const MAX_BLOCK_DEPTH = 4
-export const MAX_BLOCKS_PER_PAGE = 200
+export { MAX_BLOCKS_PER_PAGE }
 
 const escapePointer = (segment: string): string => segment.replace(/~/g, '~0').replace(/\//g, '~1')
 const toPointer = (base: string, path: readonly PropertyKey[]): string => base + path.map((p) => `/${escapePointer(String(p))}`).join('')
@@ -113,7 +113,7 @@ export function validatePageData(input: unknown, registry: BlockRegistry): PageV
       if (version > def.version) err('future_block_version', `${pointer}/props/_v`, `${block.type} is at version ${def.version}, data says ${version}`, block)
       else if (version < def.version) err('outdated_block', `${pointer}/props/_v`, `${block.type} data is at version ${version}, current is ${def.version}; migrate first`, block)
 
-      const { id: _id, _v, _variant, _style, _devices, ...rest } = block.props as Record<string, unknown>
+      const { id: _id, _v, _variant, _style, _devices, _place, _motion, ...rest } = block.props as Record<string, unknown>
       if (_variant !== undefined && !(def.variants ?? []).includes(_variant as string)) {
         err('unknown_variant', `${pointer}/props/_variant`, `${block.type} has no style ${String(_variant)}`, block)
       }

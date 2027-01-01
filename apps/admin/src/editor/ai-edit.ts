@@ -2,7 +2,7 @@
 // 本文件的提议器是沙盒实现（确定性规则），不是真实模型集成。
 import { type ModelGateway, type ModelResponse, toAppError } from '@platform/core'
 import { applyGuardedPatch, applyPatch, type BlockRegistry, coreRegistry, type PageData, type PatchOp, patchSchema } from '@platform/sitespec'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from './puck-data.ts'
+import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, followFactEntries, fromPuckData } from './puck-data.ts'
 import { type AnyBlock, deepEqual, isBlockLike, walkAll } from './tree.ts'
 
 export type AiLocale = 'zh-CN' | 'en'
@@ -62,7 +62,7 @@ function pathIssue(path: string, index: number): string | null {
     if (tokens[i] !== 'props') continue
     const key = tokens[i + 1]
     if (key === undefined) {
-      if (head === 'content') return `op ${index}: a block's props cannot be replaced as a whole`
+      if (head === 'content') return `op ${index}: a block's props cannot be replaced as a whole (settings such as look are not editable by AI)`
       continue
     }
     if (key === 'id' || key.startsWith('_')) return `op ${index}: ${key} is not editable by AI`
@@ -206,6 +206,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     // 顺序模拟：hidden 的操作只进模拟（带 hidden 的工作副本），其余操作进受保护补丁（在去掉 hidden 的页面上）
     let work: PageData = structuredClone(page)
     const guardOps: PatchOp[] = []
+    const factEntries = followFactEntries(page, opts.factBindings)
     for (const [i, op] of parsed.data.entries()) {
       const replaceIssue = replaceBlockIssue(op, work, i)
       if (replaceIssue) return { ok: false, issues: [replaceIssue] }
@@ -216,6 +217,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
         if (dup !== undefined) return { ok: false, issues: [`op ${i}: new block id ${dup} already exists in the page`] }
       }
       work = applyPatch(work, [op])
+      factEntries.step(op)
       const blocks = countBlocks(work)
       if (blocks > MAX_PAGE_BLOCKS) return { ok: false, issues: [`op ${i}: page would exceed ${MAX_PAGE_BLOCKS} blocks`] }
       if (JSON.stringify(work).length > MAX_PAGE_JSON_LENGTH) return { ok: false, issues: [`op ${i}: page would exceed ${MAX_PAGE_JSON_LENGTH} characters`] }
@@ -245,17 +247,18 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
       (id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden),
     )
     if (lockedHiddenChanged.length > 0) return { ok: false, issues: [`locked blocks cannot be hidden or shown: ${lockedHiddenChanged.join(', ')}`] }
-    // _v、_variant、_style、_devices 只许原样保留（整块替换的写法也拦下）
+    // _v、_variant、look、_style、_devices、_place、_motion 只许原样保留（整块替换的写法也拦下）
     for (const [id, was] of beforeById) {
       const now = afterById.get(id)
       if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant)))
         return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
-      for (const key of ['_style', '_devices'])
+      for (const key of ['look', '_style', '_devices', '_place', '_motion'])
         if (now && !deepEqual(was.props[key], now.props[key])) return { ok: false, issues: [`block ${id}: ${key} is not editable by AI`] }
     }
 
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)
-    assertFactBindingsUnchanged(page, preview, opts.factBindings)
+    assertFactBindingsUnchanged(page, preview, opts.factBindings, { ai: true })
+    factEntries.check()
 
     const lostFact = [...new Set(opts.factBindings.map((f) => f.blockId))].filter((id) => beforeById.has(id) && !afterById.has(id))
     if (lostFact.length > 0) return { ok: false, issues: [`blocks with facts cannot be removed or replaced: ${lostFact.join(', ')}`] }

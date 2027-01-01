@@ -1,4 +1,6 @@
+import { BUILTIN_DEMOS } from '@platform/renderer/builtin-demos'
 import type { ReactNode } from 'react'
+import { DemoGallery } from './demo-gallery'
 import { getWwwCopy, WwwShell } from './www-shell'
 
 /**
@@ -17,6 +19,19 @@ export function WwwTemplatesPage({
   languageSwitcher: ReactNode
 }) {
   const copy = getWwwCopy(locale).pages.templates
+
+  const demoCards = BUILTIN_DEMOS.map((demo) => {
+    const name = demo.name[locale === 'zh-CN' ? 'zh-CN' : 'en']
+    return {
+      id: demo.id,
+      industry: demo.industry,
+      name,
+      trade: copy.demos.trades[demo.industry as keyof typeof copy.demos.trades],
+      // made by scripts/demo-pictures.mjs
+      picture: `/demo-pictures/${demo.id}.webp`,
+      alt: copy.demos.alt.replace('{name}', name),
+    }
+  })
 
   const templates = [
     {
@@ -59,6 +74,22 @@ export function WwwTemplatesPage({
           </div>
           <h1 className="mt-2 max-w-3xl text-[28px] font-bold leading-[36px] text-ink md:text-[40px] md:leading-[48px]">{copy.title}</h1>
           <p className="mt-4 max-w-3xl text-sm leading-6 text-ink-muted md:text-base">{copy.subtitle}</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="demos-heading" className="border-b border-line px-4 py-12 md:px-8">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="demos-heading" className="text-2xl font-bold text-ink">
+            {copy.demos.heading}
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">{copy.demos.intro}</p>
+          <DemoGallery
+            cards={demoCards}
+            filterLabel={copy.demos.filterLabel}
+            allLabel={copy.demos.all}
+            sampleLabel={copy.demos.sample}
+            openLabel={copy.demos.open}
+          />
         </div>
       </section>
 

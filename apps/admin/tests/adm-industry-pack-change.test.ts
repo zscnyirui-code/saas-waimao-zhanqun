@@ -68,15 +68,27 @@ describe('changing the industry pack', () => {
   const categories = async (tenantId: string) =>
     (await sql<{ slug: string }>(`SELECT slug FROM product_category WHERE tenant_id = '${tenantId}' ORDER BY slug`)).map((r) => r.slug)
 
-  it('offers only the two packs with content and lets nobody but the owner change', async () => {
+  it('offers the ten trades and no other pack, and lets nobody but the owner change', async () => {
     const state = await readIndustryPackChoice(await getDb(), ADMIN as never)
     expect(state).toMatchObject({ current: 'lighting', isOwner: false, blockers: [] })
-    expect(state?.options.map((o) => o.code)).toEqual(['lighting', 'small_appliance'])
+    expect(state?.options.map((o) => o.code).sort()).toEqual([
+      'auto_parts',
+      'beauty_personal_care',
+      'building_materials',
+      'electronics',
+      'furniture',
+      'lighting',
+      'machinery',
+      'packaging',
+      'small_appliance',
+      'textiles',
+    ])
 
     currentSession.mockResolvedValue(ADMIN)
     expect((await change('small_appliance')).status).toBe(403)
     currentSession.mockResolvedValue(A)
-    expect((await change('machinery')).status).toBe(422)
+    // a pack that exists in the database but is no trade of the list, and one that exists nowhere
+    for (const code of ['appliance', 'chemicals']) expect((await change(code)).status, code).toBe(422)
     expect(await packs()).toEqual({ 'pack-a': 'lighting', 'pack-b': 'lighting' })
   })
 

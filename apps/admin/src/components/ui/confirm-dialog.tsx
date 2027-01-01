@@ -12,6 +12,7 @@ export interface ConfirmSummaryItem {
 }
 
 export interface ConfirmDialogProps {
+  role?: 'alertdialog'
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
@@ -69,6 +70,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   children,
+  role,
 }: ConfirmDialogProps) {
   const copy = getConfirmCopy(locale)
   const phraseInputId = useId()
@@ -124,6 +126,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog
+      role={role}
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && submitting) return

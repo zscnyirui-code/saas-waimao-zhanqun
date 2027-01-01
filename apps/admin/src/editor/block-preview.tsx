@@ -3,13 +3,15 @@
 import { SHADOW_TOKENS } from '@platform/design-tokens'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { scaleFontSizes } from '@platform/renderer/font-scale'
-import { buildCanvasCss, FONT_STACK } from '@platform/renderer/storefront-css'
+import { buildEditorCss, FONT_STACK } from '@platform/renderer/storefront-css'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
-import { columnsActiveSlots, columnsGridTemplate, disallowForSlotDepth, MAX_NESTING_DEPTH } from './dnd-guards.ts'
+import { COLUMN_EDGE_CSS, ColumnsRow } from './columns-resize.tsx'
+import { columnsActiveSlots, disallowForSlotDepth } from './dnd-guards.ts'
 import type { EditorLocale } from './fields.tsx'
+import { GRID_ITEM_CSS } from './grid-resize.tsx'
 import { renderPlaceholder } from './placeholder.tsx'
-import { StorefrontBlock, useCanvasSiteRequest } from './storefront-block.tsx'
+import { GridHeading, StorefrontBlock, useCanvasSiteRequest } from './storefront-block.tsx'
 
 const SHADOW_VALUE: Record<ThemeTokens['shadow'], string> = {
   none: 'none',
@@ -64,7 +66,7 @@ export function buildCanvasThemeVars(baseTokens: ThemeTokens, overrides?: ThemeO
 
 /**
  * What the editor adds around the blocks: hidden and required marks, slot hints, notes. The look of the blocks themselves
- * is the storefront's own stylesheet (buildCanvasCss); nothing of it is copied here.
+ * is the storefront's own stylesheet (buildEditorCss); nothing of it is copied here.
  */
 export function buildCanvasStylesheet(): string {
   return `
@@ -72,6 +74,8 @@ export function buildCanvasStylesheet(): string {
 .ec-page { min-height: 100%; -webkit-font-smoothing: auto; }
 .ec-block { position: relative; }
 .ec-block[data-hidden="true"] { opacity: 0.45; }
+/* a card that floats on the site stays where it stands in the page, so that it can be selected and moved */
+.ec-page .ec-block .chat-launcher-floating { position: static; inline-size: auto; }
 .ec-badge-row {
   position: absolute;
   top: 8px;
@@ -117,7 +121,8 @@ export function buildCanvasStylesheet(): string {
   margin: 0;
   padding: 12px 16px;
   border: 1.5px dashed var(--color-focus-ring);
-  background: var(--color-brand-soft);
+  /* the tint lets a dark look through, so it lies on a solid color the ink can be read on */
+  background: linear-gradient(var(--color-brand-soft), var(--color-brand-soft)) var(--color-on-brand);
   color: var(--color-ink);
   font-size: 13px;
 }
@@ -126,12 +131,24 @@ export function buildCanvasStylesheet(): string {
 .ec-html :is(.hero-full-bleed, .hero-split, .hero-boxed) .hero-media img,
 .ec-html .product-grid-side-by-side .card-img { background: var(--color-surface); }
 
-.ec-columns-grid { display: grid; gap: 1rem; align-items: start; }
-@container (max-width: 640px) {
-  .ec-columns-grid { grid-template-columns: 1fr !important; }
-  .ec-columns-grid[data-stack-order="last"] > :first-child { order: 2; }
-}
+/* the editor's reset makes every icon a block of its own; on the website it stands in a line of text, which is taller */
+:where(.ec-html) svg { display: inline; vertical-align: baseline; }
 
+${COLUMN_EDGE_CSS}
+
+${GRID_ITEM_CSS}
+
+/* click to edit: what the pointer is on, and the words being typed */
+/* Puck takes the pointer away from everything inside a section; click editing has to know what is under it */
+.ec-html[data-ec-on], .ec-html[data-ec-on] :not(input, select, textarea, iframe, video) { pointer-events: auto; -webkit-user-drag: none; }
+[data-puck-dragging] .ec-html[data-ec-on], [data-puck-dragging] .ec-html[data-ec-on] * { pointer-events: none; }
+.ec-html[data-ec-at] * { cursor: pointer; }
+.ec-html[data-ec-at="text"] *, h2.ec-html[data-ec-at="text"] { cursor: text; }
+.ec-html[data-ec-at="fact"] * { cursor: not-allowed; }
+.ec-html [data-ec-edit], .ec-html[data-ec-edit] { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.ec-html [data-ec-edit="picture"] { outline-width: 4px; outline-offset: -4px; }
+.ec-html [data-ec-typing], .ec-html[data-ec-typing] { outline: 2px solid var(--color-brand); outline-offset: 4px; white-space: pre-wrap; cursor: text; -webkit-user-select: text; user-select: text; }
+.ec-html span[data-ec-typing] { display: inline-block; min-width: 1ch; }
 @media (prefers-reduced-motion: reduce) {
   .ec-html * { transition: none !important; }
 }
@@ -163,11 +180,7 @@ function renderSlotBox(
     <div className="ec-slot-box" data-slot-key={slotKey} data-slot-depth={depth + 1}>
       <div className="ec-slot-label">
         <span>{label}</span>
-        {atLimit ? (
-          <span className="ec-pill ec-pill-warn">
-            {locale === 'zh-CN' ? `层级 ${depth}/${MAX_NESTING_DEPTH} · 仅可放内容块` : `Depth ${depth}/${MAX_NESTING_DEPTH} · leaf blocks only`}
-          </span>
-        ) : null}
+        {atLimit ? <span className="ec-pill ec-pill-warn">{locale === 'zh-CN' ? '这里只能放简单的内容' : 'Only simple sections fit in here'}</span> : null}
       </div>
       {Slot ? <Slot disallow={disallow} minEmptyHeight={48} className={slotClass} /> : null}
     </div>
@@ -223,8 +236,7 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
   // Every other block is the storefront's markup as it is.
   switch (def.type) {
     case 'Section': {
-      const anchor = asString(props.anchor)
-      const slotLabel = locale === 'zh-CN' ? `区段插槽${anchor ? ` #${anchor}` : ''}` : `Section slot${anchor ? ` #${anchor}` : ''}`
+      const slotLabel = locale === 'zh-CN' ? '把内容拖到这里' : 'Drag a section here'
       return layout(
         <section
           className={`block-section bg-${asString(props.background, 'default')} width-${asString(props.width, 'container')} pad-${asString(props.padding, 'normal')}`}
@@ -238,30 +250,32 @@ function renderBlockInner(opts: RenderBlockPreviewOptions): ReactNode {
       const ratio = asString(props.ratio, '1:1')
       const slots = columnsActiveSlots(ratio, props)
       const colNames =
-        locale === 'zh-CN' ? { first: '第 1 栏', second: '第 2 栏', third: '第 3 栏' } : { first: 'Column 1', second: 'Column 2', third: 'Column 3' }
+        locale === 'zh-CN'
+          ? { first: '第 1 栏：把内容拖到这里', second: '第 2 栏：把内容拖到这里', third: '第 3 栏：把内容拖到这里' }
+          : { first: 'Column 1: drag a section here', second: 'Column 2: drag a section here', third: 'Column 3: drag a section here' }
       return layout(
-        <div
-          className="block-columns ec-columns-grid"
-          data-ratio={ratio}
-          data-stack-order={asString(props.stackOrder, 'first')}
-          style={{ gridTemplateColumns: columnsGridTemplate(ratio) }}
+        <ColumnsRow
+          blockId={blockId}
+          ratio={ratio}
+          stackOrder={asString(props.stackOrder, 'first')}
+          editable={(props.puck as { isEditing?: boolean } | undefined)?.isEditing === true}
+          locale={locale}
         >
           {slots.map((slotKey) => (
             <div key={slotKey} className="col">
-              {renderSlotBox(slotKey, props[slotKey], `${colNames[slotKey]} (${ratio})`, depth, containerTypes, locale)}
+              {renderSlotBox(slotKey, props[slotKey], colNames[slotKey], depth, containerTypes, locale)}
             </div>
           ))}
-        </div>,
+        </ColumnsRow>,
       )
     }
 
     case 'Grid': {
-      const title = asString(props.title)
       const cols = typeof props.columns === 'number' ? props.columns : 3
-      const label = locale === 'zh-CN' ? `网格插槽（${cols} 列）` : `Grid slot (${cols} cols)`
+      const label = locale === 'zh-CN' ? '把内容拖到这里' : 'Drag a section here'
       return layout(
         <section className={`block-grid cols-${cols}`} data-gap={asString(props.gap, 'md')}>
-          {title ? <h2 className="ec-html">{title}</h2> : null}
+          <GridHeading def={def} props={props} />
           {renderSlotBox('items', props.items, label, depth, containerTypes, locale, 'grid-items')}
         </section>,
       )
@@ -341,7 +355,7 @@ export function CanvasRootRender({
   const vars = buildCanvasThemeVars(theme.tokens, themeOverrides)
   return (
     <div className="editor-canvas-root" data-editor-canvas="true" style={vars as CSSProperties}>
-      <style>{`${BROWSER_BASE}\n${scaleFontSizes(buildCanvasCss(theme, themeOverrides, '.ec-page'))}\n${buildCanvasStylesheet()}`}</style>
+      <style>{`${BROWSER_BASE}\n${scaleFontSizes(buildEditorCss(theme, themeOverrides, '.ec-page'))}\n${buildCanvasStylesheet()}`}</style>
       <div className="ec-page">{children}</div>
     </div>
   )

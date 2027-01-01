@@ -6,12 +6,12 @@ import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { Button } from '@/components/ui/button'
 import { getDb } from '@/server/db'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
-import { readSavedThemeId, readStylePreviewContent } from '@/server/onboarding-generate'
-import { readSavedWizardTheme } from '@/server/onboarding-wizard'
+import { readSavedThemeId, readShopIndustry, readStylePreviewContent } from '@/server/onboarding-generate'
+import { readSavedWizardDesign, readSavedWizardTheme } from '@/server/onboarding-wizard'
 import { type AdminSession, requireSession } from '@/server/session'
 import en from './messages.en.json'
 import zhCN from './messages.zh-CN.json'
-import { normalizePreviewViewport, normalizeStyleScheme, resolveStyleSchemeProfiles, type StyleSchemeKey } from './style-preview-model'
+import { normalizePreviewViewport, normalizeStyleScheme, offeredStyleProfiles, resolveStyleSchemeProfiles, type StyleSchemeKey } from './style-preview-model'
 import { OnboardingStylePreviewWorkbench } from './style-preview-workbench'
 
 export const dynamic = 'force-dynamic'
@@ -35,8 +35,19 @@ async function ownContent(session: AdminSession, locale: 'zh-CN' | 'en') {
   }
 }
 
-async function savedScheme(session: AdminSession): Promise<StyleSchemeKey | null> {
+async function shopIndustry(session: AdminSession): Promise<string | null> {
   try {
+    return await readShopIndustry(await getDb(), session)
+  } catch {
+    // no database: the browser asks for it with the rest of the page's context
+    return null
+  }
+}
+
+/** 'design': a demo design is saved, and it is none of these styles */
+async function savedScheme(session: AdminSession): Promise<StyleSchemeKey | 'design' | null> {
+  try {
+    if (await readSavedWizardDesign(await getDb(), session)) return 'design'
     const saved = await readSavedThemeId(await getDb(), session)
     const generated = resolveStyleSchemeProfiles(saved?.industry).find((p) => p.builtinThemeId === saved?.themeId)?.scheme
     if (generated) return generated
@@ -57,7 +68,10 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
   const uiLocale: 'zh-CN' | 'en' = rawLocale === 'en' ? 'en' : 'zh-CN'
   const copy = uiLocale === 'en' ? en : zhCN
   const requested = resolvedSearch?.scheme ?? resolvedSearch?.theme
-  const initialScheme = (requested ? null : await savedScheme(session)) ?? normalizeStyleScheme(requested)
+  const saved = requested ? null : await savedScheme(session)
+  const initialScheme = saved === 'design' ? null : (saved ?? normalizeStyleScheme(requested))
+  const industryCode = unprovisionedDemo ? null : await shopIndustry(session)
+  const oneStyle = industryCode !== null && offeredStyleProfiles(industryCode).length === 1
   const initialViewport = normalizePreviewViewport(resolvedSearch?.viewport)
   const content = unprovisionedDemo ? null : await ownContent(session, uiLocale)
 
@@ -84,7 +98,7 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
             </Button>
           </div>
         </div>
-        <p className="type-body text-ink-muted">{copy.pageSubtitle}</p>
+        <p className="type-body text-ink-muted">{oneStyle ? copy.pageSubtitleOne : copy.pageSubtitle}</p>
       </header>
 
       {unprovisionedDemo ? (
@@ -96,6 +110,7 @@ export default async function OnboardingStylePreviewPage(props?: { searchParams?
           key={uiLocale}
           locale={uiLocale}
           initialScheme={initialScheme}
+          industryCode={industryCode}
           initialViewport={initialViewport}
           ownContent={content}
         />

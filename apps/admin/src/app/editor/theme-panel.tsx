@@ -1,9 +1,13 @@
 'use client'
 // 整站样式面板（C3-11 / C3-PUCK-D）：品牌色等颜色、标题与正文字体、恢复默认、对比度提示与入库保存（带乐观锁与只读提示）。
 import { FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { defaultBaseTheme } from '@/editor/block-preview'
 import { loadThemeAction, saveThemeAction, type ThemeEditActionResult, themeEditAction } from './actions'
+import { OneClickTheme } from './one-click-theme'
+import { type SiteColours, useSiteColours } from './use-site-colours'
 
 const BTN =
   'ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
@@ -27,7 +31,56 @@ type Edit = { color?: Partial<Record<ColorKey, string | null>>; font?: Partial<R
 type Effective = Extract<ThemeEditActionResult, { ok: true }>
 type PersistedSnapshot = { siteId: string; updatedAt: string; canEdit: boolean; savedOverrides: ThemeOverrides }
 
-export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides; onChange: (o: ThemeOverrides) => void }) {
+type Props = {
+  overrides: ThemeOverrides
+  onChange: (o: ThemeOverrides) => void
+  /** the site's stamp before and after the last change made on this page outside this panel */
+  siteRevision?: { from: string; to: string } | null
+}
+
+type PanelProps = Props & {
+  /** only the ready-made looks, one tap each, without the fine tuning */
+  simple?: boolean
+  /** a ready-made look was chosen. Without it the page is read again from the server. */
+  onThemeChange?: (themeId: string) => void
+  /** the theme writes of the easy editor, which the ready-made looks share with its colours; without it the looks have their own */
+  colours?: SiteColours
+}
+
+export function ThemePanel({ simple = false, colours, onThemeChange, ...props }: PanelProps) {
+  if (!simple) return <ThemeTuning {...props} />
+  return colours ? <OneClickTheme colours={colours} /> : <LooksAlone {...props} onThemeChange={onThemeChange} />
+}
+
+/** The ready-made looks with no colours beside them: they keep the theme themselves and write it in the same way */
+function LooksAlone({ overrides, onChange, onThemeChange }: Props & Pick<PanelProps, 'onThemeChange'>) {
+  const router = useRouter()
+  // the theme of the site is not known before it is read
+  const [look, setLook] = useState({ themeId: '', overrides })
+  const colours = useSiteColours({
+    siteId: null,
+    themeId: look.themeId,
+    base: defaultBaseTheme(look.themeId).tokens,
+    overrides: look.overrides,
+    onChange: (next) => {
+      setLook((now) => ({ ...now, overrides: next }))
+      onChange(next)
+    },
+    onThemeChange: (themeId) => {
+      setLook((now) => ({ ...now, themeId }))
+      onThemeChange?.(themeId)
+    },
+    // nobody draws the new look: the page is read again from the server
+    onThemeStored: () => {
+      if (!onThemeChange) router.refresh()
+    },
+    // said in the panel, which is all there is
+    onRefused: () => {},
+  })
+  return <OneClickTheme colours={colours} />
+}
+
+function ThemeTuning({ overrides, onChange, siteRevision = null }: Props) {
   const t = useTranslations('editor')
   const [eff, setEff] = useState<Effective | null>(null)
   const [snapshot, setSnapshot] = useState<PersistedSnapshot | null>(null)
@@ -142,6 +195,12 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
   useEffect(() => {
     void loadPersisted()
   }, [loadPersisted])
+
+  // That change left the theme alone. If this panel had read the site just before it, what it read still holds under the new
+  // stamp. If not, someone else changed the site in between: the old stamp stays, and saving reports the conflict.
+  useEffect(() => {
+    if (siteRevision && snapshot?.updatedAt === siteRevision.from) setSnapshot({ ...snapshot, updatedAt: siteRevision.to })
+  }, [siteRevision, snapshot])
 
   const hasOverrides = Object.keys(overrides.color ?? {}).length + Object.keys(overrides.font ?? {}).length > 0
   const hasDrafts = COLOR_KEYS.some((k) => drafts[k] !== undefined)

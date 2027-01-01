@@ -183,6 +183,8 @@ describe('G1-02 GET /api/analytics/unique-visitors live storefront pageview & to
       visitorSeed: 'seed-today-2',
     })
 
+    // the events below may fall in last month; a new database only has partitions from the current month on
+    await fx.admin.exec("SELECT analytics_event_create_partition((now() AT TIME ZONE 'UTC')::date - 1)")
     // Yesterday in analytics_event (3 unique visitors) and 2 days ago in analytics_daily (4 unique visitors)
     await fx.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')

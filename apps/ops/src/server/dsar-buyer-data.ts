@@ -99,6 +99,7 @@ export async function buildBuyerExport(tx: OpsTx, input: { tenantId: string; buy
     ),
     inquiries: await q(
       `SELECT id, channel, received_at, status, buyer_name, buyer_email, buyer_phone, buyer_company, buyer_country, buyer_website,
+              shipping_address, preferred_call_time,
               subject, message, summary_zh, translations, consent, referrer_url, landing_url, utm
          FROM inquiry WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[]) ORDER BY received_at`,
       [s.inquiryIds],
@@ -325,6 +326,7 @@ export async function eraseBuyer(tx: OpsTx, tenantId: string, buyer: BuyerRef): 
   await run(
     'inquiriesBlanked',
     `UPDATE inquiry SET buyer_name = NULL, buyer_email = NULL, buyer_phone = NULL, buyer_company = NULL, buyer_website = NULL,
+            shipping_address = NULL, preferred_call_time = NULL,
             buyer_time_zone = NULL, subject = NULL, message = '${ERASED}', attachments = '[]'::jsonb, summary_zh = NULL, translations = DEFAULT,
             consent = NULL, referrer_url = NULL, landing_url = NULL, utm = DEFAULT, first_touch = NULL, intake_signals = DEFAULT
       WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`,

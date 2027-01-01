@@ -41,6 +41,9 @@ const button: CSSProperties = {
   color: 'var(--color-ink)',
   fontSize: 12,
   cursor: 'pointer',
+  // a narrow panel wraps the line beside them, never the word on a button
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
 }
 
 export function blockDevicesField(locale: EditorLocale, required = false): CustomField<unknown> {
@@ -77,7 +80,7 @@ export function blockDevicesField(locale: EditorLocale, required = false): Custo
                   />
                   <span>{t.show(label)}</span>
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                   <button
                     type="button"
                     aria-label={`${label}: ${t.earlier}`}

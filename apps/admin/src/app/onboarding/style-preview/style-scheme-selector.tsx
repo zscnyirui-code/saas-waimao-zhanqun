@@ -8,7 +8,7 @@ export type StylePreviewMessages = typeof zhMessages
 export interface StyleSchemeSelectorProps {
   readonly copy: StylePreviewMessages
   readonly profiles: readonly StyleSchemeProfile[]
-  readonly selectedScheme: StyleSchemeKey
+  readonly selectedScheme: StyleSchemeKey | null
   readonly viewport: PreviewViewportKey
   readonly watermarkOverlayVisible: boolean
   readonly onSelectScheme: (scheme: StyleSchemeKey) => void
@@ -63,13 +63,13 @@ export function StyleSchemeSelector({
       <div className="min-w-0 space-y-1.5">
         <span className="inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.selector.badge}</span>
         <h2 id="style-schemes-heading" className="type-h2 text-ink">
-          {copy.selector.heading}
+          {profiles.length === 1 ? copy.selector.headingOne : copy.selector.heading}
         </h2>
-        <p className="type-body text-ink-muted">{copy.selector.description}</p>
+        <p className="type-body text-ink-muted">{profiles.length === 1 ? copy.selector.descriptionOne : copy.selector.description}</p>
       </div>
 
       <fieldset className="min-w-0 space-y-2.5 border-0 p-0">
-        <legend className="text-sm font-medium text-ink">{copy.selector.schemeGroupLegend}</legend>
+        <legend className="text-sm font-medium text-ink">{profiles.length === 1 ? copy.selector.schemeGroupLegendOne : copy.selector.schemeGroupLegend}</legend>
         <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-3">
           {profiles.map((profile) => {
             const active = selectedScheme === profile.scheme

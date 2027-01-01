@@ -33,7 +33,20 @@ export function buildAutomationResumePostReviewEndpoint(actionRef: string): stri
 export const AUTOMATION_SCOPES = ['PLATFORM', 'INDUSTRY', 'TENANT'] as const
 export type AutomationScope = (typeof AUTOMATION_SCOPES)[number]
 
-export const AUTOMATION_INDUSTRY_CODES = ['lighting', 'appliances', 'machinery', 'hardware'] as const
+/** The trades of sign-up, small appliances under the console's older code 'appliances', and hardware from before them */
+export const AUTOMATION_INDUSTRY_CODES = [
+  'lighting',
+  'appliances',
+  'machinery',
+  'furniture',
+  'textiles',
+  'electronics',
+  'beauty_personal_care',
+  'building_materials',
+  'auto_parts',
+  'packaging',
+  'hardware',
+] as const
 export type AutomationIndustryCode = (typeof AUTOMATION_INDUSTRY_CODES)[number]
 
 export const TENANT_RESUME_BLOCK_CODES = ['SITE_FROZEN', 'AUTH_REVOKED', 'ENFORCEMENT_ACTIVE'] as const
@@ -87,7 +100,8 @@ export interface AutomationTenantRecord {
   readonly shortRef: string
   readonly tenantName: string
   readonly primaryDomain: string
-  readonly industryCode: AutomationIndustryCode
+  /** null: no trade chosen yet, or one this console does not know */
+  readonly industryCode: AutomationIndustryCode | null
   readonly automationPaused: boolean
   readonly eligibility: 'ELIGIBLE' | 'INELIGIBLE'
   readonly blockReasonCode: TenantResumeBlockCode | null
@@ -383,8 +397,7 @@ export function parseAutomationControlSnapshotPayload(
       return { ok: false }
     }
     const rawId = item.tenantId.trim()
-    const industryCode: AutomationIndustryCode =
-      typeof item.industryCode === 'string' && isValidIndustryCode(item.industryCode) ? item.industryCode : 'lighting'
+    const industryCode = typeof item.industryCode === 'string' && isValidIndustryCode(item.industryCode) ? item.industryCode : null
     const { eligibility, blockReasonCode } = resolveTenantEligibility(item)
 
     const cancelledByMerchantSlots = toNonNegativeInt(item.cancelledByMerchantSlots, 0)

@@ -10,6 +10,7 @@ import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import { storageFullText } from '@/lib/storage-full'
 import { StorageSupportLink } from '@/lib/storage-support-link'
 import type { SavedWizardState } from '@/server/onboarding-wizard'
+import { DesignCards, type WizardDesign } from './design-cards'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OnboardingContentPolicyCard, type StoredContentPolicy } from './onboarding-content-policy'
@@ -17,7 +18,7 @@ import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
 import { OnboardingMarketsConfirm, type StoredMarkets } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider, type UnsavedSave } from './onboarding-step1-context'
 import { ParseProgressDisclosure } from './parse-progress'
-import { resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
+import { offeredStyleProfiles, resolveStyleSchemeProfiles } from './style-preview/style-preview-model'
 import { ThemeLook, themeChoiceName } from './theme-look'
 import { MissingMaterials, SavedChoices, SavedDraft, SavedSources, STEP_ORDER, type StepKey, useWizardStore } from './wizard-saved'
 
@@ -36,6 +37,7 @@ export function OnboardingWizard({
   contentPolicy,
   industryChangeable,
   canSaveContentPolicy,
+  designs = [],
 }: {
   locale: string
   directory?: ReactNode
@@ -48,6 +50,8 @@ export function OnboardingWizard({
   contentPolicy?: StoredContentPolicy | null
   canSaveContentPolicy?: boolean
   industryChangeable?: boolean
+  /** the demo designs of the shop's trade */
+  designs?: readonly WizardDesign[]
 }) {
   // held here so a save survives leaving the step, which unmounts the card
   const [storedPolicy, setStoredPolicy] = useState(contentPolicy)
@@ -100,6 +104,21 @@ export function OnboardingWizard({
 
   // L10 state
   const [selectedTheme, setSelectedTheme] = useState<ThemeKey>(saved?.theme ?? 'technical')
+
+  // undefined until a card or a style is pressed
+  const [pickedDemo, setPickedDemo] = useState<string | null>()
+  // a change of trade draws the page again without loading it: only what belonged to the old trade is let go, so that
+  // what was typed on other steps stays
+  const [shownTrade, setShownTrade] = useState(saved?.industryCode)
+  if (saved && saved.industryCode !== shownTrade) {
+    setShownTrade(saved.industryCode)
+    setPickedDemo(undefined)
+    setSelectedTheme(saved.theme ?? 'technical')
+    store.resetDraft(saved)
+  }
+  // a shop that has saved nothing starts with the first design of its trade
+  const untouchedDemo = designs.find((d) => d.id === saved?.demoId)?.id ?? (saved && !saved.theme && !saved.hasStyle ? designs[0]?.id : undefined) ?? null
+  const selectedDemo = pickedDemo === null ? null : (designs.find((d) => d.id === pickedDemo)?.id ?? untouchedDemo)
 
   // L05 state
   const [draftGenerated, setDraftGenerated] = useState(false)
@@ -240,7 +259,12 @@ export function OnboardingWizard({
     goTo(Math.max(0, stepIndex - 1))
   }
 
-  const themeKeys: readonly ThemeKey[] = ['technical', 'architectural', 'catalog']
+  // a stored workspace is offered each theme of its trade once; the preview without one shows all three
+  const offered = saved ? offeredStyleProfiles(saved.industryCode) : null
+  const themeKeys: readonly ThemeKey[] = offered ? offered.map((p) => p.themeSlug as ThemeKey) : ['technical', 'architectural', 'catalog']
+  // a style saved under a key that is not offered (its trade has one theme) is the one there is
+  const shownTheme = themeKeys.includes(selectedTheme) ? selectedTheme : (themeKeys[0] as ThemeKey)
+  const lamps = !saved?.industryCode || saved.industryCode === 'lighting'
   const checklistKeys = ['structure', 'products', 'locales', 'seo', 'compliance'] as const
   const launchTaskKeys = ['kyb', 'domain', 'social', 'payment', 'products', 'team'] as const
 
@@ -719,13 +743,31 @@ export function OnboardingWizard({
               </div>
             </div>
 
+            {saved && designs.length > 0 ? (
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-ink">{copy.l10.designsTitle}</h3>
+                <p className="text-xs text-ink-muted">{copy.l10.designsNote}</p>
+                <DesignCards
+                  designs={designs}
+                  selected={selectedDemo}
+                  onSelect={(id) => {
+                    setPickedDemo(id)
+                    void store.chooseDemo(id)
+                  }}
+                  ownColors={saved.ownColors}
+                  locale={uiLanguage}
+                />
+              </div>
+            ) : null}
+
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-ink">{copy.l10.themesTitle}</h3>
+              <h3 className="text-sm font-medium text-ink">{themeKeys.length === 1 ? copy.l10.themesTitleOne : copy.l10.themesTitle}</h3>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {themeKeys.map((key) => {
-                  const active = selectedTheme === key
+                  const active = !selectedDemo && shownTheme === key
                   const theme = copy.l10.themes[key]
-                  const themeId = saved ? resolveStyleSchemeProfiles(saved.industryCode)[themeKeys.indexOf(key)]?.builtinThemeId : undefined
+                  const desc = !lamps && key !== 'catalog' ? copy.l10.themesNeutral[key] : theme.desc
+                  const themeId = offered?.[themeKeys.indexOf(key)]?.builtinThemeId
                   return (
                     <button
                       key={key}
@@ -734,6 +776,7 @@ export function OnboardingWizard({
                       aria-pressed={active}
                       onClick={() => {
                         setSelectedTheme(key)
+                        setPickedDemo(null)
                         if (saved) void store.chooseTheme(key)
                       }}
                       className="ui-interactive flex min-h-11 flex-col items-start gap-2 rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-left hover:bg-surface-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
@@ -741,7 +784,7 @@ export function OnboardingWizard({
                       <span className="text-sm font-semibold text-ink">
                         {themeId ? themeChoiceName(['A', 'B', 'C'][themeKeys.indexOf(key)] as string, themeId, uiLanguage) : theme.name}
                       </span>
-                      <span className="text-xs leading-relaxed text-ink-muted">{theme.desc}</span>
+                      <span className="text-xs leading-relaxed text-ink-muted">{desc}</span>
                       {saved && themeId ? <ThemeLook themeId={themeId} ownColors={saved.ownColors} locale={uiLanguage} /> : null}
                     </button>
                   )
@@ -768,7 +811,8 @@ export function OnboardingWizard({
             {saved ? (
               <SavedDraft
                 locale={uiLanguage}
-                profile={resolveStyleSchemeProfiles(saved.industryCode)[themeKeys.indexOf(selectedTheme)]}
+                profile={resolveStyleSchemeProfiles(saved.industryCode).find((p) => p.themeSlug === shownTheme)}
+                demoId={selectedDemo}
                 pages={store.pages}
                 generated={store.generated}
                 onGenerated={store.showDraft}

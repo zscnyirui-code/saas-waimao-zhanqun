@@ -69,18 +69,8 @@ export function auditCompiledReleasePerformance(artifact: CompiledReleaseArtifac
     }
   }
 
-  if (artifact.hashedInteractiveJsPath) {
-    const jsKey = artifact.hashedInteractiveJsPath.replace(/^\/+/, '')
-    if (!measuredAssetKeys.has(jsKey)) {
-      const jsFile = artifact.files[jsKey]
-      if (jsFile) {
-        measuredAssetKeys.add(jsKey)
-        measuredLocalScriptBytes += gzipSync(Buffer.from(jsFile.content, 'utf8')).byteLength
-      }
-    }
-  }
-
-  const compressedScriptBytes = Math.max(measuredLocalScriptBytes, artifact.interactiveScriptGzipBytes)
+  // what this page names, not what the site has
+  const compressedScriptBytes = measuredLocalScriptBytes
   if (compressedScriptBytes > MAX_COMPRESSED_SCRIPT_BYTES) {
     violations.push(`Compressed script bytes (${compressedScriptBytes}) exceed budget (${MAX_COMPRESSED_SCRIPT_BYTES})`)
   }

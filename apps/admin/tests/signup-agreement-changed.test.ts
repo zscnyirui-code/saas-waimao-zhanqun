@@ -81,6 +81,13 @@ const acceptAll = () =>
   act(async () => {
     for (const box of boxes()) if (!box.checked) box.click()
   })
+const chooseIndustry = (code: string) =>
+  act(async () => {
+    const radio = host.querySelector<HTMLInputElement>(`[data-signup-industry] input[type="radio"][name="industry"][value="${code}"]`)
+    if (!radio) throw new Error(`no industry choice for ${code}`)
+    radio.click()
+  })
+const packOf = async (slug: string) => (await asPlatform<{ pack: string }>('SELECT industry_pack AS pack FROM tenant WHERE slug = $1', [slug]))[0]?.pack
 const accepted = (slug: string) =>
   asPlatform<{ doc_type: string; doc_version: string }>(
     'SELECT a.doc_type, a.doc_version FROM legal_acceptance a JOIN tenant t ON t.id = a.tenant_id WHERE t.slug = $1 ORDER BY a.doc_type',
@@ -101,6 +108,7 @@ it.each([
   await type('code', host.querySelector('[data-mail-status="local-dev-code"]')?.textContent?.match(/\d{6}$/)?.[0] ?? '')
   await type('workspaceName', 'Reconfirm Lighting')
   await type('workspaceSlug', slug)
+  await chooseIndustry('furniture')
   await acceptAll()
 
   await publish('TERMS', version, '0 seconds')
@@ -119,6 +127,8 @@ it.each([
   await press('complete-signup')
   await settled(() => expect(host.querySelector('[data-signup-state="completed"]')).not.toBeNull())
   expect((await accepted(slug)).find((row) => row.doc_type === 'TERMS')?.doc_version).toBe(version)
+  // the industry chosen before the agreements changed is still the one used
+  expect(await packOf(slug)).toBe('furniture')
 })
 
 const mailedCode = () => host.querySelector('[data-mail-status="local-dev-code"]')?.textContent?.match(/\d{6}$/)?.[0]
@@ -153,6 +163,7 @@ it.each([
   await type('email', `owner@${slug}.test`)
   await type('workspaceName', 'Reconfirm Lighting')
   await type('workspaceSlug', slug)
+  await chooseIndustry('furniture')
   if (action === 'resend-email-code') {
     await press('send-email-code')
     await settled(() => expect(mailedCode()).toBeDefined())
@@ -182,6 +193,8 @@ it.each([
   await press('complete-signup')
   await settled(() => expect(host.querySelector('[data-signup-state="completed"]')).not.toBeNull())
   expect((await accepted(slug)).find((row) => row.doc_type === doc)?.doc_version).toBe(version)
+  // the industry chosen before the agreements changed is still the one used
+  expect(await packOf(slug)).toBe('furniture')
 })
 
 it('keeps the ticks when the code arrives with the versions already shown', async () => {

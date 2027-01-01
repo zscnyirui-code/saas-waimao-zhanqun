@@ -5,8 +5,10 @@
 import { SITE_LOCALES } from '@platform/core'
 import { z } from 'zod'
 import { blockDevicesSchema } from './block-devices.ts'
+import { blockMotionSchema } from './block-motion.ts'
+import { blockPlaceSchema } from './block-place.ts'
 import { blockStyleSchema } from './block-style.ts'
-import { imageSchema, plainText } from './primitives.ts'
+import { imageSchema, MAX_BLOCKS_PER_PAGE, plainText } from './primitives.ts'
 
 export const SITESPEC_SCHEMA_VERSION = 1
 
@@ -84,6 +86,10 @@ export const componentSchema = z.strictObject({
     _style: blockStyleSchema.optional(),
     /** 这个区块实例在手机、平板、电脑上各自的隐藏和前后位置；没写的各设备一样 */
     _devices: blockDevicesSchema.optional(),
+    /** How many columns and rows this block takes inside a Grid; absent = one of each */
+    _place: blockPlaceSchema.optional(),
+    /** The motion chosen for this block; absent = as the site and the kind of block decide */
+    _motion: blockMotionSchema.optional(),
   }),
 })
 export type ComponentData = z.infer<typeof componentSchema>
@@ -102,7 +108,7 @@ export const pageRootSchema = z.strictObject({
 /** 单种语言的页面数据 */
 export const pageDataSchema = z.strictObject({
   root: pageRootSchema,
-  content: z.array(componentSchema).max(120),
+  content: z.array(componentSchema).max(MAX_BLOCKS_PER_PAGE),
   /** Puck 旧式的 zones：为了和编辑器的数据同构而保留这个键，但必须是空的 */
   zones: z.record(z.string(), z.array(z.unknown()).max(0)).optional(),
 })

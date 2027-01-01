@@ -5,6 +5,7 @@
 // - 严禁将邮箱、公司名称或其他非白名单字段拼入 URL（隐私保护）；
 // - 选填推荐码（所有者 2026-12-18，ADR-0009）：/join?referral= 或 ?ref= 为 8 位推荐码时预填，交接时以 referral 透传。
 
+import { parseIndustry, SIGNUP_INDUSTRIES, type SignupIndustry } from '@platform/core/industries'
 import { normalizeJoinReferralCode } from './join-validation'
 
 const INVITE_CODE_RE = /^[A-Za-z0-9-]{6,32}$/
@@ -13,14 +14,22 @@ export const SIGNUP_HANDOFF_ALLOWED_PARAMS = ['utm_source', 'utm_medium', 'utm_c
 
 export const MARKETING_PLAN_IDS = ['starter', 'growth', 'scale'] as const
 export const MARKETING_BILLING_CYCLES = ['monthly', 'annual'] as const
-export const MARKETING_INDUSTRY_IDS = ['lighting', 'appliances'] as const
+/** The website has called small appliances `appliances` since before the other trades; shared links keep working */
+const websiteId = (code: SignupIndustry) => (code === 'small_appliance' ? 'appliances' : code)
+export const MARKETING_INDUSTRY_IDS: readonly MarketingIndustryId[] = SIGNUP_INDUSTRIES.map(websiteId)
+
+/** The website's value for a trade named by either of its codes; anything else is nothing */
+export function toMarketingIndustry(value: unknown): MarketingIndustryId | undefined {
+  const code = parseIndustry(typeof value === 'string' ? value.trim() : value)
+  return code && websiteId(code)
+}
 export const MARKETING_HANDOFF_SOURCES = ['pricing', 'rates', 'cases'] as const
 export const MARKETING_LOCALES = ['zh-CN', 'en'] as const
 
 export type AttributionParamKey = (typeof SIGNUP_HANDOFF_ALLOWED_PARAMS)[number]
 export type MarketingPlanId = (typeof MARKETING_PLAN_IDS)[number]
 export type MarketingBillingCycle = (typeof MARKETING_BILLING_CYCLES)[number]
-export type MarketingIndustryId = (typeof MARKETING_INDUSTRY_IDS)[number]
+export type MarketingIndustryId = Exclude<SignupIndustry, 'small_appliance'> | 'appliances'
 export type MarketingHandoffSource = (typeof MARKETING_HANDOFF_SOURCES)[number]
 export type MarketingLocale = (typeof MARKETING_LOCALES)[number]
 
@@ -117,15 +126,15 @@ export function parseMarketingJoinHandoff(input: RawSearchParamsInput): Marketin
   if (!input) return {}
   const rawPlan = readRawParam(input, 'plan')?.trim()
   const rawBilling = readRawParam(input, 'billing')?.trim()
-  // /templates/[slug] links to /join?template=<slug>; the two template slugs are the industry ids
-  const rawIndustry = (readRawParam(input, 'industry') ?? readRawParam(input, 'template'))?.trim()
+  // /templates/[slug] links to /join?template=<slug>; the two template slugs are industry ids
+  const industry = toMarketingIndustry(readRawParam(input, 'industry') ?? readRawParam(input, 'template'))
   const rawLang = readRawParam(input, 'lang')?.trim()
   const rawFrom = readRawParam(input, 'from')?.trim()
 
   return {
     ...(isAllowedEnum(MARKETING_PLAN_IDS, rawPlan) ? { plan: rawPlan } : {}),
     ...(isAllowedEnum(MARKETING_BILLING_CYCLES, rawBilling) ? { billing: rawBilling } : {}),
-    ...(isAllowedEnum(MARKETING_INDUSTRY_IDS, rawIndustry) ? { industry: rawIndustry } : {}),
+    ...(industry ? { industry } : {}),
     ...(isAllowedEnum(MARKETING_LOCALES, rawLang) ? { lang: rawLang } : {}),
     ...(isAllowedEnum(MARKETING_HANDOFF_SOURCES, rawFrom) ? { from: rawFrom } : {}),
   }
@@ -142,7 +151,8 @@ export function buildJoinWizardHref(options: MarketingJoinHandoffContext & { rea
   const params = new URLSearchParams()
   if (isAllowedEnum(MARKETING_PLAN_IDS, options.plan)) params.set('plan', options.plan)
   if (isAllowedEnum(MARKETING_BILLING_CYCLES, options.billing)) params.set('billing', options.billing)
-  if (isAllowedEnum(MARKETING_INDUSTRY_IDS, options.industry)) params.set('industry', options.industry)
+  const industry = toMarketingIndustry(options.industry)
+  if (industry) params.set('industry', industry)
   if (isAllowedEnum(MARKETING_LOCALES, options.lang)) params.set('lang', options.lang)
   if (isAllowedEnum(MARKETING_HANDOFF_SOURCES, options.from)) params.set('from', options.from)
 
@@ -191,9 +201,9 @@ export function buildSignupHandoffUrl(adminUrl: string, options: BuildSignupHand
     target.searchParams.set('billing', trimmedBilling)
   }
 
-  const trimmedIndustry = options.industry?.trim()
-  if (isAllowedEnum(MARKETING_INDUSTRY_IDS, trimmedIndustry)) {
-    target.searchParams.set('industry', trimmedIndustry)
+  const industry = toMarketingIndustry(options.industry)
+  if (industry) {
+    target.searchParams.set('industry', industry)
   }
 
   const attribution = pickAttributionParams(options.searchParams)

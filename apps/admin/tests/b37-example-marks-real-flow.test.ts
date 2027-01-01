@@ -120,36 +120,52 @@ describe('the merchant is told which pages went out without them', () => {
     const preflight = async () =>
       ((await (await GET(new Request('http://admin.test/api/releases?draftChecks=en'))).json()) as { draftLeftOut: { text: string; href?: string }[] })
         .draftLeftOut
-    const before = await preflight()
-    const told = before.filter((n) => n.text.includes('example'))
-    expect(told).toHaveLength(1)
-    expect(told[0]).toMatchObject({ href: '/editor' })
-
-    const [home] = await asPlatform<{ id: string; draft_version: number; en: PageData }>(
-      "SELECT id, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND page_type = 'HOME'",
-      [shop.tenantId],
-    )
-    const files = new Map<string, string>()
-    const target = {
-      siteEngine: {
-        validatePlatformSubdomain: (label: string) => ({ allowed: true, normalizedLabel: label }),
-        allocatePlatformSubdomain: (_t: string, label: string) => `${label}.sites.neutral-host.test`,
-        publishStaticRelease: async (input: { tenantId: string; releaseId: string; files: Record<string, { content: unknown }> }) => {
-          for (const [path, file] of Object.entries(input.files)) files.set(path, String(file.content))
-          return { storagePrefix: `releases/${input.tenantId}/${input.releaseId}` }
+    const aboutExamples = (notices: { text: string; href?: string }[]) => notices.filter((n) => n.text.includes('example'))
+    const publish = async () => {
+      const [home] = await asPlatform<{ id: string; draft_version: number; en: PageData }>(
+        "SELECT id, draft_version, draft_data -> 'locales' -> 'en' AS en FROM page WHERE tenant_id = $1 AND page_type = 'HOME'",
+        [shop.tenantId],
+      )
+      const files = new Map<string, string>()
+      const target = {
+        siteEngine: {
+          validatePlatformSubdomain: (label: string) => ({ allowed: true, normalizedLabel: label }),
+          allocatePlatformSubdomain: (_t: string, label: string) => `${label}.sites.neutral-host.test`,
+          publishStaticRelease: async (input: { tenantId: string; releaseId: string; files: Record<string, { content: unknown }> }) => {
+            for (const [path, file] of Object.entries(input.files)) files.set(path, String(file.content))
+            return { storagePrefix: `releases/${input.tenantId}/${input.releaseId}` }
+          },
         },
-      },
-    } as unknown as StorefrontPublishTarget
-    const result = await runPublishRelease(toPuckData(home?.en as PageData), 'en', {
-      target: { siteId: current.siteId, pageId: home?.id as string, expectedDraftVersion: home?.draft_version as number },
-      storefrontTarget: target,
-    })
-    expect(result).toMatchObject({ ok: true })
-    // the factory page lost its examples; what the merchant confirmed about the company is on it
-    expect(files.get('factory/index.html')).toContain('12000 square metres')
-    expect(files.get('factory/index.html')).toContain('2009')
-    const notices = (result as { notices?: { text: string }[] }).notices ?? []
-    expect(notices.filter((n) => n.text.includes('example'))).toEqual([told[0]])
+      } as unknown as StorefrontPublishTarget
+      const result = await runPublishRelease(toPuckData(home?.en as PageData), 'en', {
+        target: { siteId: current.siteId, pageId: home?.id as string, expectedDraftVersion: home?.draft_version as number },
+        storefrontTarget: target,
+      })
+      expect(result).toMatchObject({ ok: true })
+      // with or without examples left out, what the merchant confirmed about the company is on the factory page
+      expect(files.get('factory/index.html')).toContain('12000 square metres')
+      expect(files.get('factory/index.html')).toContain('2009')
+      return { files, told: aboutExamples((result as { notices?: { text: string }[] }).notices ?? []) }
+    }
+
+    // the sections a template adds go live as they are: nothing is left out of a new site, and nothing is said
+    expect(aboutExamples(await preflight())).toEqual([])
+    expect((await publish()).told).toEqual([])
+
+    // examples from before, on two pages, that nobody has touched
+    const old = { type: 'TeamGrid', props: { ...structuredClone(FULL_BLOCK_REGISTRY.get('TeamGrid')?.defaults), id: 'old-example', _v: 1 } }
+    const touched = await asPlatform(
+      `UPDATE page SET draft_data = jsonb_insert(draft_data, '{locales,en,content,0}', $2::jsonb), draft_version = draft_version + 1
+        WHERE tenant_id = $1 AND page_type IN ('HOME', 'FACTORY') RETURNING id`,
+      [shop.tenantId, JSON.stringify(old)],
+    )
+    expect(touched).toHaveLength(2)
+    const told = aboutExamples(await preflight())
+    expect(told).toHaveLength(1)
+    expect(told[0]).toMatchObject({ href: '/editor', text: expect.stringContaining('/, /factory.') })
+    const second = await publish()
+    for (const path of ['index.html', 'factory/index.html']) expect(second.files.get(path)).not.toContain('old-example')
+    expect(second.told).toEqual([told[0]])
   }, 120_000)
 
   it('says nothing for pages the merchant wrote', () => {

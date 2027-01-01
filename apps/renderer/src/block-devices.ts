@@ -50,8 +50,15 @@ export function applyBlockDevices(blocks: readonly { readonly html: string; read
   })
 }
 
+/** No room at the end of the page on a device where no floating chat card is shown (values: the footer's own padding). */
+function noChatRoom(device: Device): string {
+  if (device === 'phone') return '' // no card floats on a phone
+  const none = `:has(.chat-launcher-floating):not(:has(.chat-launcher-floating:not([data-hide-on~="${device}"], [data-hide-on~="${device}"] *)))`
+  return ` body${none} .site-footer { padding-block-end: 2.5rem; } body${none} .site-footer[data-layout="compact"] { padding-block-end: 1.25rem; } html${none} { scroll-padding-block-end: auto; }`
+}
+
 /** Blocks stack in a page, a section and a column; there a moved block needs a grid of one column for its place to count. */
 export const DEVICE_CSS: string = DEVICES.map(
   (device) =>
-    `@media ${DEVICE_MEDIA[device]} { [data-hide-on~="${device}"] { display: none !important; } :is(.site-main, .block-section > .container, .block-columns > .col):has(> [data-place-on~="${device}"]) { display: grid; grid-template-columns: minmax(0, 1fr); } [data-place-on~="${device}"] { order: var(--place-${device}); } }`,
+    `@media ${DEVICE_MEDIA[device]} { [data-hide-on~="${device}"] { display: none !important; } :is(.site-main, .block-section > .container, .block-columns > .col):has(> [data-place-on~="${device}"]) { display: grid; grid-template-columns: minmax(0, 1fr); } [data-place-on~="${device}"] { order: var(--place-${device}); }${noChatRoom(device)} }`,
 ).join('\n')

@@ -1,4 +1,5 @@
 import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
+import type { SignupIndustry } from '@platform/core/industries'
 import { createMerchantSessionInDb, findMerchantUserByEmailInDb } from '@platform/db-repositories/merchant-auth-pg'
 import {
   DEFAULT_SIGNUP_LEGAL_LEDGER,
@@ -278,8 +279,8 @@ export async function completeSelfServiceSignupInPg(input: {
   readonly userAgent?: string | null
   readonly referralCode?: string | null
   readonly preferredLocale?: string
-  /** industry picked on the website's /join */
-  readonly industryPack?: 'lighting' | 'small_appliance'
+  /** the trade chosen at sign-up */
+  readonly industryPack?: SignupIndustry
 }): Promise<CompleteSignupResult> {
   const email = input.email.trim().toLowerCase()
   const slugRes = validateWorkspaceSlug(input.workspaceSlug)
@@ -349,7 +350,8 @@ export async function completeSelfServiceSignupInPg(input: {
         email,
         input.workspaceName.trim(),
         slugRes.slug,
-        input.industryPack ?? 'lighting',
+        // null: no trade was named; the database then opens a lighting workspace
+        input.industryPack ?? null,
         input.preferredLocale === 'en' ? 'en' : 'zh-CN',
         normalizedReferral,
       ])
@@ -431,6 +433,9 @@ export async function completeSelfServiceSignupInPg(input: {
       }
     }
     const pgCode = (err as { code?: string } | null)?.code
+    if (pgCode === 'IND01') {
+      return { ok: false, status: 409, payload: { code: 'industry_unavailable' } }
+    }
     if (pgCode === '23505') {
       return { ok: false, status: 409, payload: { code: 'slug_conflict' } }
     }

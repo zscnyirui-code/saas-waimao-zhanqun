@@ -23,3 +23,6 @@ allowBuilds:
 # 工作区内的包互相引用时一律用 workspace 协议。
 linkWorkspacePackages: true
 preferWorkspacePackages: true
+
+overrides:
+  ws: 8.23.4

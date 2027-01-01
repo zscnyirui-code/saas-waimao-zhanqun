@@ -55,6 +55,8 @@ export default async function InquiryStudioPage() {
           buyer_country: string | null
           buyer_email: string | null
           buyer_phone: string | null
+          shipping_address: string | null
+          preferred_call_time: string | null
           channel: string
           status: string
           assignee_id: string | null
@@ -70,6 +72,8 @@ export default async function InquiryStudioPage() {
                   buyer_country::text AS buyer_country,
                   buyer_email,
                   buyer_phone,
+                  shipping_address,
+                  preferred_call_time,
                   channel,
                   ${SHOWN_STATUS_SQL} AS status,
                   assignee_id,
@@ -149,6 +153,9 @@ export default async function InquiryStudioPage() {
             buyerCountry: row.buyer_country?.trim() ?? null,
             buyerEmail: piiRedacted ? null : row.buyer_email,
             buyerPhone: piiRedacted ? null : row.buyer_phone,
+            shippingAddress: piiRedacted ? null : row.shipping_address,
+            ...(row.shipping_address ? { hasShippingAddress: true } : {}),
+            preferredCallTime: row.preferred_call_time,
             channel: row.channel,
             status: row.status,
             isMine: row.assignee_id === session.userId,

@@ -36,7 +36,15 @@
     "lighting": "Architectural & Commercial Lighting",
     "appliances": "Smart Kitchen & Small Appliances",
     "machinery": "Industrial Machinery & Equipment",
-    "hardware": "Precision Hardware & Tools"
+    "hardware": "Precision Hardware & Tools",
+    "furniture": "Furniture",
+    "textiles": "Textiles & Apparel",
+    "electronics": "Electronics",
+    "beauty_personal_care": "Beauty & Personal Care",
+    "building_materials": "Building Materials",
+    "auto_parts": "Auto Parts",
+    "packaging": "Packaging",
+    "unknown": "Unknown industry"
   },
   "automationStatuses": {
     "ACTIVE": "Schedules running",

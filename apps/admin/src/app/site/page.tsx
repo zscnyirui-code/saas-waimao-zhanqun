@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { roleGate } from '@/components/role-gate'
 import { Button } from '@/components/ui/button'
+import { EDITOR_WINDOW } from '@/lib/editor-window-name'
 import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
 import { getDb } from '@/server/db'
 import { memberMay } from '@/server/member-may'
@@ -155,7 +156,9 @@ export default async function SiteOverviewPage() {
                     <p className="text-sm leading-relaxed text-ink-muted">{card.desc}</p>
                   </div>
                   <Button asChild variant={item.primary ? 'default' : 'outline'} className="min-h-11 w-full sm:w-auto">
-                    <Link href={item.href}>{card.cta}</Link>
+                    <Link href={item.href} target={item.key === 'editor' ? EDITOR_WINDOW : undefined}>
+                      {card.cta}
+                    </Link>
                   </Button>
                 </article>
               )

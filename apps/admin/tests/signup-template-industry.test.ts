@@ -59,7 +59,7 @@ describe('template picked on the public site', () => {
     await tdb?.close()
   })
 
-  async function signUp(slug: string, extra: Record<string, unknown>) {
+  async function request(slug: string, extra: Record<string, unknown>) {
     const email = `owner@${slug}.test`
     const challenge = (await (await post(emailCode, { email })).json()) as { challengeId: string; devCode: string }
     const body = {
@@ -71,7 +71,10 @@ describe('template picked on the public site', () => {
       acceptedLegalVersions: ['TERMS', 'PRIVACY', 'DPA', 'ACCEPTABLE_USE'].map((kind) => ({ kind, version: 'v2.0' })),
       ...extra,
     }
-    const res = await post(complete, body)
+    return { body, res: await post(complete, body) }
+  }
+  async function signUp(slug: string, extra: Record<string, unknown>) {
+    const { body, res } = await request(slug, extra)
     expect(res.status, await res.clone().text()).toBe(200)
     return { body, tenantId: ((await res.json()) as { tenantId: string }).tenantId }
   }
@@ -100,10 +103,17 @@ describe('template picked on the public site', () => {
     expect(await sql("SELECT 1 FROM tenant WHERE slug LIKE 'oak-%'")).toHaveLength(2)
   })
 
-  it('a missing or unknown industry still signs up with the lighting pack', async () => {
+  it('a request without an industry still signs up with the lighting pack', async () => {
     await signUp('elm-plain', {})
-    await signUp('elm-odd', { industry: 'chemicals' })
-    expect([await packOf('elm-plain'), await packOf('elm-odd')]).toEqual(['lighting', 'lighting'])
+    expect(await packOf('elm-plain')).toBe('lighting')
+  })
+
+  it('an unknown industry is refused, opens no workspace and leaves the e-mail code usable', async () => {
+    const { body, res } = await request('elm-odd', { industry: 'chemicals' })
+    expect([res.status, (await res.json()).code]).toEqual([400, 'invalid_input'])
+    expect(await sql("SELECT 1 FROM tenant WHERE slug = 'elm-odd'")).toEqual([])
+    expect((await post(complete, { ...body, industry: 'furniture' })).status).toBe(200)
+    expect(await packOf('elm-odd')).toBe('furniture')
   })
 
   it('the new small-appliance site is built with a small-appliance theme before any style is saved', async () => {
