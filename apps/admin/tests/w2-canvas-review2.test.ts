@@ -221,6 +221,30 @@ describe('the sample category', () => {
   })
 })
 
+describe.each([
+  ['page', /choose.*page/i],
+  ['product', /choose.*product/i],
+] as const)('the sample %s, while the records of the website are not loaded', (kind, told) => {
+  const SAMPLE = '00000000-0000-4000-8000-00000000a101'
+
+  it('is refused in small and in capital letters', async () => {
+    await open([make('CtaBanner', 'cta', { headline: 'Our lamps', action: { label: 'Ask us', link: OLD } })])
+    await settle(PAUSE)
+    const before = structuredClone(props('cta'))
+    await clickLink(canvas('cta').querySelector('a') as Element)
+    await pressLinkButton()
+    await chooseKind(kind)
+    for (const id of [SAMPLE, SAMPLE.toUpperCase()]) {
+      await enterText(linkPanel()?.querySelector('input:not([type="url"]):not([type="checkbox"])'), id)
+      await apply()
+      expect(linkPanel(), id).not.toBeNull()
+      expect([...(linkPanel()?.querySelectorAll('[role="alert"]') ?? [])].map((note) => note.textContent).join(' '), id).toMatch(told)
+      await settle(PAUSE)
+      expect(props('cta'), id).toEqual(before)
+    }
+  })
+})
+
 describe('the library', () => {
   let root: Root | undefined
   afterEach(async () => {

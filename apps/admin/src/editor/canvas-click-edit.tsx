@@ -620,8 +620,10 @@ function LinkPanel({
 
   /** The control fills in a sample, which is no page, product or category of this website */
   const unchosen = (): string | null => {
-    if (link?.kind === 'page') return link.pageId === SAMPLE_ASSET_ID || (pages && !pages.some((page) => page.id === link.pageId)) ? t.choosePage : null
-    if (link?.kind === 'product') return link.productId === SAMPLE_ASSET_ID || (products && !products.includes(link.productId ?? '')) ? t.chooseProduct : null
+    if (link?.kind === 'page')
+      return link.pageId?.toLowerCase() === SAMPLE_ASSET_ID || (pages && !pages.some((page) => page.id === link.pageId)) ? t.choosePage : null
+    if (link?.kind === 'product')
+      return link.productId?.toLowerCase() === SAMPLE_ASSET_ID || (products && !products.includes(link.productId ?? '')) ? t.chooseProduct : null
     return link?.kind === 'category' && link.categoryId?.toLowerCase() === SAMPLE_ASSET_ID ? t.chooseCategory : null
   }
 
