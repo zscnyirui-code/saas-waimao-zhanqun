@@ -8,7 +8,7 @@ import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import { useEditorPlugins } from '@/editor/editor-plugins'
 import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
+import { replaceOldStarters, samplesShown } from '@/editor/old-starters'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, readFactRefusal, requiredBlockIdsOf, toPuckData, typesOfBlocks } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
@@ -219,6 +220,21 @@ function navigateToEditorPage(pageId: string): void {
   }
 }
 
+/** A status is read out when words come into it, so it stands empty on the page a moment before them */
+function LateStatus({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 50)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    // no room of its own while empty: the easy editor gives every notice a margin
+    <div role="status" className="!m-0">
+      {ready ? children : null}
+    </div>
+  )
+}
+
 export function EditorClient({
   initialPage,
   locale,
@@ -250,7 +266,16 @@ export function EditorClient({
   const { pushToast } = useToast()
   const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
-  const [data, setData] = useState<Data>(() => toPuckData(initialPage))
+  // Untouched old starter sections are shown as today's samples: a change like any other, stored only when the merchant saves
+  const [opened] = useState(() => {
+    const stored = toPuckData(initialPage)
+    const filled = canEdit && persisted ? replaceOldStarters(initialPage, locale) : null
+    return filled?.replaced.length ? { stored, data: toPuckData(filled.page), replaced: filled.replaced } : { stored, data: stored, replaced: [] }
+  })
+  // until they are stored. They are no change of the merchant's own: leaving asks nothing about them
+  const [waiting, setWaiting] = useState(opened.replaced.length > 0)
+  const [noteClosed, setNoteClosed] = useState(false)
+  const [data, setData] = useState<Data>(opened.data)
   const [loadedPhotos, setLoadedPhotos] = useState<readonly EditorMediaAsset[] | null>(null)
   const mediaAssets = givenMediaAssets ?? loadedPhotos ?? undefined
   useEffect(() => {
@@ -317,7 +342,7 @@ export function EditorClient({
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
   // what the server holds: it judges the next save against this
-  const savedDataRef = useRef<Data>(data)
+  const savedDataRef = useRef<Data>(opened.stored)
   // Puck may keep an earlier render's buttons: Preview reads the conflict from here
   const manualConflictRef = useRef(manualConflict)
   manualConflictRef.current = manualConflict
@@ -564,6 +589,7 @@ export function EditorClient({
           // what an earlier "Save draft" was refused for is not in the page any more
           setSaveNote((note) => (note?.kind === 'error' ? null : note))
           savedDataRef.current = payload
+          setWaiting(false)
           setVersion(r.draftVersion)
           setManualConflict(null)
           setCleanEdit((prev) => Math.max(prev, editAtSaveStart))
@@ -613,6 +639,14 @@ export function EditorClient({
           holderName: lockRes.holderName,
           expiresAt: lockRes.expiresAt,
         })
+        // locked by a colleague: the page as it is stored, with nothing waiting to be saved
+        // what was typed or stored meanwhile stays on the screen
+        if (!lockRes.acquired && opened.replaced.length && lastValidDataRef.current === opened.data && savedDataRef.current === opened.stored) {
+          lastValidDataRef.current = opened.stored
+          setData(opened.stored)
+          setWaiting(false)
+          setPuckKey((k) => k + 1)
+        }
       }
       if (!cancelled) {
         await Promise.all([loadPages(), loadVersions(persistedPageId)])
@@ -642,7 +676,7 @@ export function EditorClient({
         void releaseLockAction(persistedPageId).catch(() => {})
       }
     }
-  }, [persistedPageId, loadPages, loadVersions])
+  }, [persistedPageId, loadPages, loadVersions, opened])
 
   // locked on the canvas; with several forms on the page each can go: every change is checked against the stored page
   const requiredBlockIds = useMemo(() => irreplaceableIds(initialPage, requiredWhenOpened), [initialPage, requiredWhenOpened])
@@ -848,6 +882,11 @@ export function EditorClient({
   }
 
   const easy = frame?.view === 'easy' && frame.wide === true
+  const initialHistory = opened.replaced.length && data === opened.data ? { histories: [{ state: { data: opened.stored } }] } : undefined
+  const noted = useMemo(
+    () => (waiting && !isReadOnly ? samplesShown(data as unknown as PageData, locale, opened.replaced) : 0),
+    [waiting, isReadOnly, data, locale, opened],
+  )
 
   /** Every publish ends here, so it always ends with a message: a toast, and what happened in the dialog or the bar. */
   const showPublishResult = (result: PublishFeedback): void => {
@@ -958,6 +997,7 @@ export function EditorClient({
     }
     setBusy(false)
     if (r.ok) {
+      setWaiting(false)
       setCleanEdit((prev) => Math.max(prev, editAtPublishStart))
       if (editRef.current === editAtPublishStart) {
         autosaveRef.current?.resetVersion(draftVersion)
@@ -992,10 +1032,17 @@ export function EditorClient({
 
   const draftStateOf = async (of: number) => (persistedPageId ? await draftStateAction(persistedPageId, of).catch(() => 'other' as const) : 'other')
 
+  /** The autosave knows only of changes: what was filled in on opening is handed to it when something has to be stored */
+  const scheduleUnsent = (controller: AutosaveController<Data>): void => {
+    const { kind } = controller.getState()
+    if ((kind === 'idle' || kind === 'saved') && !deepEqual(lastValidDataRef.current, savedDataRef.current)) controller.schedule(lastValidDataRef.current)
+  }
+
   /** Saves what is on the canvas, after a save that is still on its way; false when it is not stored. */
   const saveNow = async (): Promise<boolean> => {
     const controller = autosaveRef.current
     if (!controller || isReadOnlyRef.current) return false
+    scheduleUnsent(controller)
     const unsent = controller.getState().kind !== 'saved' && controller.getState().kind !== 'idle'
     await controller.flush()
     // nothing new to send, but what Preview stored would be cleared again: it is saved once more, to stay
@@ -1013,6 +1060,7 @@ export function EditorClient({
   const saveForPreview = async (): Promise<string | null> => {
     const controller = autosaveRef.current
     if (!controller) return null
+    if (!isReadOnlyRef.current) scheduleUnsent(controller)
     savingForPreviewRef.current = true
     await controller.flush().finally(() => {
       savingForPreviewRef.current = false
@@ -1091,6 +1139,7 @@ export function EditorClient({
       setTooLong(null)
       setFactHeld(null)
       savedDataRef.current = d
+      setWaiting(false)
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))
       setManualConflict(null)
@@ -1384,7 +1433,8 @@ export function EditorClient({
         className="min-h-10 max-sm:mt-3 max-sm:w-full"
         disabled={busy || isReadOnly || !canPublish}
         aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
-        onClick={() => (publishGuard ? setConfirmPublish(d) : void doPublish(d))}
+        // samples that wait are saved first, as the easy editor saves before every publish
+        onClick={() => (waiting ? void saveAndPublish() : publishGuard ? setConfirmPublish(d) : void doPublish(d))}
       >
         {t('publish')}
       </Button>
@@ -1434,6 +1484,22 @@ export function EditorClient({
             {zh ? '检查锁状态' : 'Check lock'}
           </Button>
         </div>
+      ) : null}
+
+      {opened.replaced.length ? (
+        <LateStatus>
+          {noted && !noteClosed ? (
+            <div
+              data-old-starters=""
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink [[data-editor-window]_&]:m-2"
+            >
+              <p className="min-w-0 flex-1">{(noted === 1 ? windowCopy.oldStarterOne : windowCopy.oldStarterMany).replace('{count}', String(noted))}</p>
+              <Button type="button" variant="ghost" className="min-h-11" onClick={() => setNoteClosed(true)}>
+                {windowCopy.close}
+              </Button>
+            </div>
+          ) : null}
+        </LateStatus>
       ) : null}
 
       {missingPictures?.some((id) => JSON.stringify(data).toLowerCase().includes(id)) ? (
@@ -1737,6 +1803,7 @@ export function EditorClient({
             registry={FULL_BLOCK_REGISTRY}
             depthByBlockId={depthByBlockId}
             canvasKey={puckKey}
+            initialHistory={initialHistory}
             config={config}
             data={data}
             onChange={handleCanvasChange}
@@ -1773,8 +1840,11 @@ export function EditorClient({
                       ? 'unsaved'
                       : autosaveState.kind === 'error' || textWaits
                         ? 'problem'
-                        : 'saved',
-              held: factHeld !== null,
+                        : waiting
+                          ? 'unsaved'
+                          : 'saved',
+              // filled in on opening: no autosave is on its way
+              held: factHeld !== null || (autosaveState.kind === 'idle' && waiting),
             }}
             busy={busy ? busyKind : null}
             canSave={persisted !== undefined && !isReadOnly}
@@ -2067,6 +2137,7 @@ export function EditorClient({
             <JumpContext value={jump}>
               <Puck
                 key={puckKey}
+                initialHistory={initialHistory}
                 config={config}
                 overrides={editorOverrides}
                 plugins={editorPlugins}

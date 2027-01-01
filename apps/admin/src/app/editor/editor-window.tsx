@@ -42,6 +42,8 @@ export interface EditorWindowProps {
   depthByBlockId: ReadonlyMap<string, number>
   /** remounts the canvas when the page was changed from outside it */
   canvasKey: number
+  /** what Undo can go back to when the canvas is first drawn */
+  initialHistory?: ComponentProps<typeof Puck>['initialHistory']
   config: Config
   data: Data
   onChange: (data: Data) => void
@@ -596,6 +598,7 @@ export function EditorWindow(props: EditorWindowProps) {
             key={props.canvasKey}
             config={config}
             data={props.data}
+            initialHistory={props.initialHistory}
             onChange={props.onChange}
             overrides={overrides}
             plugins={allPlugins}
@@ -646,7 +649,7 @@ function TopBar() {
           : {
               saved: copy.saved,
               saving: copy.saving,
-              unsaved: copy.unsaved,
+              unsaved: draft.held ? copy.saveHeld : copy.unsaved,
               problem: draft.held ? copy.saveHeld : copy.saveProblem,
               conflict: copy.saveConflict,
               offline: copy.offline,

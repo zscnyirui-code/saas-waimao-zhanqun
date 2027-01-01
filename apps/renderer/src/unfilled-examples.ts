@@ -39,7 +39,7 @@ function untouched(type: string, props: Props): boolean {
 }
 
 // sections that show nothing, or only examples, until the merchant adds to them
-const WHOLE_BLOCK = new Set([
+export const WHOLE_BLOCK = new Set([
   'Announcement',
   'ArticleList',
   'ArticleBody',
