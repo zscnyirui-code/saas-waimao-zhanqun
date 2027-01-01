@@ -103,7 +103,11 @@ class PhoneEditor {
 
   /** As a person scrolls: until the editor fills the screen from its top edge down. */
   async toEditor(): Promise<void> {
-    await this.page.locator(BOX).evaluate((box) => box.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await this.page.locator(BOX).evaluate((box) => {
+      box.scrollIntoView({ block: 'start', behavior: 'instant' })
+      // from the left edge, where a page begins
+      scrollTo({ left: 0, behavior: 'instant' })
+    })
     await this.still()
   }
 
@@ -195,6 +199,38 @@ class PhoneEditor {
     expect(await this.faults(control), `${control} can be touched`).toEqual([])
     const spot = (await this.spots(control)).find((s) => s.meets === 'itself') as Spot
     await this.page.touchscreen.tap(spot.left + spot.width / 2, spot.top + spot.height / 2)
+  }
+
+  /** Touches the control and says which button the click came to. The click ends there: nothing is saved, shown or published. */
+  async clickLandsOn(control: Control): Promise<string> {
+    const spot = (await this.spots(control)).find((s) => s.meets === 'itself')
+    if (!spot) return `${control} is covered or not shown`
+    await this.page.evaluate(() => {
+      const w = window as unknown as { landed?: string }
+      w.landed = 'nothing'
+      const catchIt = (event: Event) => {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        const button = (event.target as Element).closest('button')
+        w.landed = (button?.getAttribute('aria-label') || button?.textContent || button?.title || 'no button').trim()
+      }
+      window.addEventListener('click', catchIt, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', catchIt, { capture: true }), 1_000)
+    })
+    await this.page.touchscreen.tap(spot.left + spot.width / 2, spot.top + spot.height / 2)
+    await this.page.waitForTimeout(1_100)
+    return this.page.evaluate(() => (window as unknown as { landed: string }).landed)
+  }
+
+  /** In how many rows the buttons of the header stand */
+  async headerRows(): Promise<number> {
+    return this.page.locator(HEADER).evaluate((header) => {
+      const middles = [...header.querySelectorAll('button')]
+        .map((b) => b.getBoundingClientRect())
+        .filter((b) => b.width > 2)
+        .map((b) => (b.top + b.bottom) / 2)
+      return middles.filter((y, index) => middles.findIndex((other) => Math.abs(other - y) < 10) === index).length
+    })
   }
 
   /** Heights in px that are really seen on the middle line of the screen */
@@ -343,17 +379,28 @@ interface Phone {
   width: number
   height: number
   lang: Lang
+  /** size of the text the person has chosen, in px; 16 when left out */
+  text?: number
+  /** the window of a computer that is zoomed in: narrow, and a page that is too wide scrolls to the side instead of shrinking */
+  zoomed?: boolean
 }
 
 const test = base.extend<{ onPhone: (phone: Phone) => Promise<PhoneEditor> }>({
   onPhone: async ({ browser, baseURL }, use) => {
     const contexts: BrowserContext[] = []
-    await use(async ({ width, height, lang }) => {
-      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })
+    await use(async ({ width, height, lang, text, zoomed }) => {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: !zoomed && !text })
       contexts.push(context)
       await signIn(context, baseURL, lang)
       const editor = new PhoneEditor(await context.newPage(), lang)
       await editor.openOnPhone()
+      if (text) {
+        // on the page alone: the canvas in its frame keeps the text of the shop
+        await editor.page.evaluate((px) => {
+          document.documentElement.style.fontSize = `${px}px`
+        }, text)
+        await editor.toEditor()
+      }
       return editor
     })
     for (const context of contexts) await context.close()
@@ -500,6 +547,7 @@ for (const width of WIDTHS)
         await editor.toEditor()
         await editor.expectAllAtHand(`${name} open`)
         expect(await editor.barFaults(HEADER, HEADER_PARTS), `the header with ${name} open`).toEqual([])
+        expect(await editor.headerRows(), 'one row at the normal text size').toBe(1)
       }
     })
 
@@ -538,6 +586,42 @@ for (const width of [320, 390])
       }
     })
 
+// Text at 200%, and the page at 200% in a window of 390 px, both in the browser of a computer: other parts of this page are
+// wider than the screen there, for which a phone would shrink the page and every place on it.
+// The buttons may stand in more than one row here.
+for (const size of [
+  { width: 320, height: TALL, text: 32 },
+  { width: 390, height: TALL, text: 32 },
+  { width: 430, height: TALL, text: 32 },
+  { width: 195, height: TALL / 2, zoomed: true },
+])
+  for (const lang of ['en', 'zh-CN'] as const)
+    for (const open of [false, true])
+      test(`${size.width} ${lang} ${size.text ? 'text' : 'page'} at 200%: every button of the header is whole and can be clicked, panel ${open ? 'open' : 'closed'}`, async ({
+        onPhone,
+      }) => {
+        const editor = await onPhone({ ...size, lang })
+        const { page } = editor
+        // Undo and Redo answer only after a change; it is made while the canvas still has its full height
+        const count = await editor.sections().count()
+        await editor.sections().first().click()
+        await page.frameLocator('#preview-frame').getByRole('button', { name: WORDS[lang].copy }).first().click()
+        await expect(editor.sections()).toHaveCount(count + 1)
+        if (open) await editor.openPanel('blocks')
+        else expect((await page.locator(PANEL).boundingBox())?.height ?? 0, 'the panel is closed').toBeLessThan(5)
+        await editor.toEditor()
+
+        expect(await editor.barFaults(HEADER, HEADER_PARTS)).toEqual([])
+        await editor.expectAllAtHand()
+        expect(await editor.faults('preview'), 'Preview').toEqual([])
+        for (const control of ['save', 'preview', 'publish'] as const) expect(await editor.clickLandsOn(control)).toMatch(WORDS[lang][control])
+        await editor.touch('undo')
+        await expect(editor.sections()).toHaveCount(count)
+        await editor.toEditor()
+        await editor.touch('redo')
+        await expect(editor.sections()).toHaveCount(count + 1)
+      })
+
 // From 638 px Puck draws its wide header: switches for the side panels, a title, and every button in one row.
 // With a mouse the page has a scroll bar that takes some of the width, which a phone and Playwright's own browser do not show.
 for (const width of [638, 639, 640, 660, 671, 700])
@@ -566,6 +650,7 @@ for (const width of [638, 639, 640, 660, 671, 700])
             await editor.sidePanels(open)
             expect(await editor.barFaults(HEADER, HEADER_PARTS), when).toEqual([])
             await editor.expectAllAtHand(when)
+            expect(await editor.headerRows(), 'one row at the normal text size').toBe(1)
             const publish = await editor.page
               .locator(HEADER)
               .getByRole('button', { name: WORDS[lang].publish })

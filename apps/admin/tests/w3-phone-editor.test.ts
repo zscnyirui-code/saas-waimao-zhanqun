@@ -213,6 +213,13 @@ describe.each(['en', 'zh-CN'] as const)('%s', (lang) => {
     expect(state(lang)).toEqual(AT_HAND)
   })
 
+  it.each([320, 390])('at %i px Save draft is called the same in its title, as the other buttons drawn as icons', async (width) => {
+    await open(width, lang)
+    const [save] = buttons(NAMES[lang].save).filter((one) => one.closest('[class*="_PuckLayout-header_"]'))
+    expect(save?.title).toMatch(NAMES[lang].save)
+    expect(save?.title).toBe(nameOf(save as Element))
+  })
+
   it('at 390 px the chevron of the menu that Puck no longer has to open is gone', async () => {
     await open(390, lang)
     const chevrons = buttons(/^(Toggle menu bar|展开或收起菜单栏)$/)
