@@ -2,6 +2,7 @@
 // or update its inquiry accent preset. Writes draft tables (site.settings + draft page/page_version) only; never auto-publishes live.
 import { AppError, isSiteLocale, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { blockDevices } from '@platform/renderer/block-devices'
 import { BUILTIN_DEMOS, type BuiltinDemo, type DemoBlock, demoSection, getBuiltinDemo, lookProps, TRADE_HEADLINES } from '@platform/renderer/builtin-demos'
 import { type BuiltinSiteTemplate, FULL_BUILTIN_SITE_TEMPLATES, type SiteTemplateId, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
@@ -10,6 +11,8 @@ import {
   applyOverrides,
   checkContrast,
   coreRegistry,
+  DEVICES,
+  type Device,
   normalizeStoredDocument,
   type PageData,
   type PageType,
@@ -287,12 +290,20 @@ function isUntouchedStarter(block: Section, pageMeta: TemplateSuitePageDescripto
 /** The sections a demo may put where the shop already asks visitors to write */
 const FORM_TYPES: ReadonlySet<string> = new Set(['InquiryForm', 'ContactForm', 'Consult', 'InquiryCart'])
 const slotsOf = (type: string): readonly string[] => FULL_BLOCK_REGISTRY.get(type)?.slots ?? []
-/** Whether a buyer sees a form here: a hidden section takes everything inside it along */
-const asks = (content: readonly Section[]): boolean =>
+/** The kinds of device this section is still on, out of those its containers are on; none once it is hidden */
+const devicesOf = (block: Section, around: readonly Device[] = DEVICES): readonly Device[] => {
+  const props = block.props as Record<string, unknown>
+  if (props.hidden === true) return []
+  const own = blockDevices(props._devices)
+  return around.filter((device) => !own[device]?.hide)
+}
+/** Whether a buyer sees a form here on some device: a hidden section takes everything inside it along */
+const asks = (content: readonly Section[], around: readonly Device[] = DEVICES): boolean =>
   content.some((block) => {
+    const on = devicesOf(block, around)
+    if (on.length === 0) return false
     const props = block.props as Record<string, unknown>
-    if (props.hidden === true) return false
-    return FORM_TYPES.has(block.type) || slotsOf(block.type).some((slot) => asks((props[slot] ?? []) as Section[]))
+    return FORM_TYPES.has(block.type) || slotsOf(block.type).some((slot) => asks((props[slot] ?? []) as Section[], on))
   })
 
 /** A new section of a demo without its forms, for a page whose owner already asks */
@@ -402,7 +413,7 @@ export function buildTemplateLocalePageData(params: {
     const bType = ref.type
     const bucket = existingByType.get(bType)
     // for a demo, what the merchant hid stays hidden at the end and does not stand in for the demo's own section
-    const at = bucket?.findIndex((blk) => !demo || (blk.props as Record<string, unknown>).hidden !== true) ?? -1
+    const at = bucket?.findIndex((blk) => !demo || devicesOf(blk).length > 0) ?? -1
     const reused = at < 0 ? undefined : bucket?.splice(at, 1)[0]
     if (reused) {
       consumedRefs.add(reused)
