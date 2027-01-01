@@ -754,10 +754,13 @@ function chosenPlayer(motion: SiteMotion): string[] {
     '        else if (entry.isIntersecting) told.get(state).hits.push(entry.target);',
     '      });',
     '      told.forEach(function (now, state) {',
-    // where nothing in it has a size of its own, the section itself is all there is to go by
-    '        var measured = state.left.some(sized);',
     '        var end = first ? innerHeight : innerHeight * 0.95;',
     '        var reached = Boolean(now.sec) && (first ? seenAlready(now.sec) : now.sec.isIntersecting);',
+    // A section that comes in as a whole and was not in the window starts at its edge: its own background must not be seen
+    // and then taken away. Only one that was in the window already waits for what it holds.
+    '        if (first && !state.parted && !reached) state.left.slice().forEach(function (el) { drop(state, el); });',
+    // where nothing in it has a size of its own, the section itself is all there is to go by
+    '        var measured = state.left.some(sized);',
     '        var due = state.left.filter(function (el) {',
     '          if (!first && now.hits.indexOf(el) >= 0) return true;',
     '          return measured ? reached && inView(el, end) : reached;',

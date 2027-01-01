@@ -276,7 +276,8 @@ export function SectionMotion({
 
   // a line that scrolls and a picture that drifts do not wait to be scrolled to
   const moves = current === 'site' ? motionPresetForBlock(type, look) : current
-  const arrives = moves !== null && moves !== 'marquee' && moves !== 'parallax'
+  const bar = type === 'Purchase' && look === 'sticky-bar'
+  const arrives = !bar && moves !== null && moves !== 'marquee' && moves !== 'parallax'
 
   const play = (): void => {
     const doc = box.current?.ownerDocument

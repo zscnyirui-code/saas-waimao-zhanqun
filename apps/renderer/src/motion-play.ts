@@ -70,6 +70,10 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
   let timer = 0
   const animate = (el: Element, frames: Keyframe[], timing: KeyframeAnimationOptions): void => {
     const animation = el.animate(frames, timing)
+    // stopping one rejects its promise of having finished: that is what was asked for, anything else is still an error
+    animation.finished?.catch((error: unknown) => {
+      if ((error as { name?: string } | null)?.name !== 'AbortError') throw error
+    })
     running.add(animation)
     animation.onfinish = () => running.delete(animation)
   }
