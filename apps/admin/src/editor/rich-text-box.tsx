@@ -226,7 +226,7 @@ export function RichTextBox({
       </div>
       <EditorContent editor={editor} />
       {problem ? (
-        <p role="alert" className="border-t border-line px-3 py-2 text-xs font-medium text-danger">
+        <p role="alert" className="sticky bottom-0 border-t border-line bg-surface px-3 py-2 text-xs font-medium text-danger">
           {{ html: copy.rtHtml, characters: copy.rtCharacters, tooLong: copy.rtTooLong }[problem]}
         </p>
       ) : null}

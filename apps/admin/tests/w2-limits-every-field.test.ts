@@ -8,7 +8,7 @@ import { type PageData, pageRootSchema } from '@platform/sitespec'
 import { NextIntlClientProvider } from 'next-intl'
 import { act, createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SimpleMode } from '@/app/editor/simple-mode'
 import { closeEditor, content, loadParts, openEditor, select, store } from './c3-pr2299-window.ts'
 import {
@@ -64,9 +64,9 @@ const covered = new Set<string>()
 /** Known to have none: a value beside a confirmed fact, a list or a link inside an entry of a list, what the chat may quote */
 const KNOWN = [/^SpecTable\.source\.rows/, /^Pricing\.plan\.(?!tiers)/, /\*\..+\.\*$/, /\*\.link\.href$/, /\*\.results\./, /publishedFactsSummary/]
 
+beforeAll(loadParts, 60_000)
 describe.each(FULL_BLOCK_REGISTRY.list().map((def) => [def.type, def] as const))('%s', (type, def) => {
   it('takes what the schema takes, in the settings', { timeout: 120_000 }, async () => {
-    await loadParts()
     const json = jsonOf(def.props)
     const examples = examplesOf(def)
     await openEditor({
@@ -100,25 +100,34 @@ it('has found a field for every other text that has a limit', () => {
   expect(covered.size).toBeGreaterThan(200)
 })
 
+// 4000 is the limit of one piece of a paragraph, not of the answer: the schema takes 200 pieces a paragraph and 400 paragraphs
 it.each([
   ['Faq', 'answer'],
   ['Accordion', 'body'],
   ['Tabs', 'content'],
-] as const)('%s: a paragraph longer than one piece of formatted text may be is still one the page can store, and nothing is lost unsaid', async (type, key) => {
-  await loadParts()
+] as const)('%s: formatted text that the schema takes is kept whole, and nothing is said of a cut', async (type, key) => {
   const [props] = examplesOf(defOf(type))
-  await openEditor({ page: { root: { props: { title: 'Home' } }, content: [{ type, props: { ...props, id: 's0' } }] }, props: { persisted: undefined } })
+  const long = [1900, 1900, 1018].map((length, n) => 'wvz'.charAt(n).repeat(length))
+  const first = { type, props: { ...structuredClone(props), id: 's0' } }
+  Object.assign((first.props as unknown as { items: object[] }).items[0] as object, {
+    [key]: { blocks: long.slice(0, 2).map((text) => ({ type: 'p', children: [{ text }] })) },
+  })
+  await openEditor({ page: { root: { props: { title: 'Home' } }, content: [first] }, props: { persisted: undefined } })
   await select(0)
-  const words = String(valueAt(props, ['items', '0', key, 'blocks', '0', 'children', '0', 'text']))
-  const field = fieldWith(words)
-  await cursor(field, 'all')
-  await paste(field, 'x'.repeat(4001))
-  const { id: _id, ...now } = content()[0]?.props ?? {}
-  expect(defOf(type).props.safeParse(now).error?.issues ?? []).toEqual([])
-  const kept = JSON.stringify(now)
-    .match(/x{100,}/g)
-    ?.join('').length
-  if (kept !== 4001) expect([kept, seen('[role="status"]').filter((said) => said.includes('4')).length]).toEqual([4000, 1])
+  const field = () => fieldsIn(panel()).find((one) => one.value.startsWith('w')) as Field
+  const paragraphs = () => {
+    const { id: _id, ...now } = content()[0]?.props ?? {}
+    expect(defOf(type).props.safeParse(now).error?.issues ?? []).toEqual([])
+    const doc = valueAt(now, ['items', '0', key]) as { blocks: { children: { text: string }[] }[] }
+    return doc.blocks.map((one) => one.children.map((piece) => piece.text).join('')).map((text) => `${text.charAt(0)} ${text.length}`)
+  }
+  await cursor(field(), 'end')
+  await paste(field(), `\n\n${long[2]}`)
+  expect(paragraphs()).toEqual(['w 1900', 'v 1900', 'z 1018'])
+  await cursor(field(), 'end')
+  await paste(field(), 'z'.repeat(4001))
+  expect(paragraphs()).toEqual(['w 1900', 'v 1900', 'z 5019'])
+  expect(seen('[role="status"]').filter((said) => said.includes('cut'))).toEqual([])
 })
 
 it('the title and the description of the page take what the page schema takes', async () => {

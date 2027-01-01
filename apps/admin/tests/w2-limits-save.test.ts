@@ -4,6 +4,8 @@
 // The server here is the real check of a save (`fromPuckData`, which saveDraft calls) without a database.
 // For the implementer:
 //   [data-save-problem], role="alert": section name, field label, how many more, one button. No path, id or text of the schema.
+//   On the phone the message itself holds the first such text in a field with its count; changed there, the page saves and the
+//   message goes, or names the next text. A button there is only for a field it can really reach.
 //   Needs nothing new from the server: the editor holds the page and the registry. `issues: string[]` stays; if a structured part is
 //   added all the same, add it to what fromPuckData answers, and this test passes it on as it is.
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -12,7 +14,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fromPuckData } from '@/editor/puck-data'
 import { sectionName } from '@/editor/section-catalog'
 import { click, closeEditor, content, loadParts, openEditor, settle, store } from './c3-pr2299-window.ts'
-import { cursor, defOf, type Field, fieldsIn, insert, type Lang, panel, propsOf } from './w2-limits-kit.ts'
+import { backspace, cursor, defOf, type Field, fieldsIn, fieldWith, insert, type Lang, panel, propsOf } from './w2-limits-kit.ts'
 
 const { save, publish } = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
@@ -167,6 +169,25 @@ describe('the easy editor', () => {
     expect(fieldsIn(panel()).map((field) => field.value)).toContain('h'.repeat(61))
   })
 
+  it.each(['one letter less', 'a letter less in a folded list'] as const)('the button still finds the text after it was changed: %s', async (what) => {
+    const folded = what.includes('folded')
+    await open(pageOf(folded ? block('DataTable', ID, { headers: ['Size', 'h'.repeat(65)], rows: [] }) : sizes()))
+    await edit()
+    await settle(AUTOSAVE)
+    const [table, now] = [content()[1] as { type: string; props: object }, folded ? 'h'.repeat(64) : LONG.slice(1)]
+    await act(async () =>
+      store().dispatch({
+        type: 'replace',
+        destinationIndex: 1,
+        destinationZone: 'root:default-zone',
+        data: { ...table, props: { ...table.props, ...(folded ? { headers: ['Size', now] } : { title: now }) } },
+      }),
+    )
+    await click(problem()?.querySelector('button'))
+    await settle(1_200)
+    expect(focused().value).toBe(now)
+  })
+
   it('keeps what it shows for a refusal that is not about length', async () => {
     save.mockResolvedValue({ ok: false, issues: ['fixture validation'] })
     await open(pageOf(sizes('Sizes')))
@@ -199,21 +220,77 @@ describe.each(['en', 'zh-CN'] as const)('the other editors, %s', (lang) => {
     expect(focused().value).toBe(LONG)
   })
 
-  it('the editor for phones: Save draft, and the button opens the field', async () => {
-    await open(pageOf(sizes()), lang, { width: 390 })
-    const text = document.querySelector<HTMLElement>('[aria-controls="edit-top"]')
-    await click(text)
-    const field = document.querySelector('#f-top-text') as Field
-    await cursor(field, 'all')
-    await insert(field, 'Lamps for streets')
+  it.each([
+    ['a section', () => [sizes()], name],
+    ['a section inside columns', () => [block('Columns', 'area', { first: [sizes()], second: [] })], name],
+    [
+      'an entry of a list',
+      () => [
+        block('FeatureStrip', ID, {
+          items: [
+            { icon: 'award', title: 'One', text: 'c'.repeat(141) },
+            { icon: 'award', title: 'Two' },
+          ],
+        }),
+      ],
+      defOf('FeatureStrip').label[lang],
+    ],
+    ['the settings of the page', () => [], lang === 'en' ? 'Page' : '页面'],
+  ] as const)('the editor for phones: a text of %s is made shorter in the message itself', async (what, blocks, section) => {
+    const page = pageOf(...blocks())
+    const long = what.startsWith('an entry') ? 'c'.repeat(141) : what.startsWith('the settings') ? 't'.repeat(125) : LONG
+    if (what.startsWith('the settings')) page.root.props.title = long
+    await open(page, lang, { width: 390 })
+    await click(document.querySelector('[aria-controls="edit-top"]'))
+    const elsewhere = document.querySelector('#f-top-text') as Field
+    await cursor(elsewhere, 'all')
+    await insert(elsewhere, 'Lamps for streets')
     await click(button(WORDS[lang].save))
     await settle(200)
-    expect(save).toHaveBeenCalled()
-    expect(told()).toContain(name)
-    expect(told()).toContain(WORDS[lang].title)
+    expect(told()).toContain(section)
     expect(leaks()).toEqual([])
-    await click(problem()?.querySelector('button'))
-    await settle(300)
-    expect(focused().value).toBe(LONG)
+    const field = fieldWith(long, problem() as HTMLElement)
+    // named for a screen reader
+    expect(field.getAttribute('aria-label') || field.getAttribute('aria-labelledby') || field.labels?.length).toBeTruthy()
+    expect(problem()?.querySelector('[data-text-count]')?.textContent).toMatch(/\d/)
+    // a button, where there is one, leads somewhere
+    const go = problem()?.querySelector('button')
+    if (go) {
+      await click(go)
+      await settle(300)
+      expect(focused().value).toBe(long)
+    }
+
+    // still the same field after a change that does not help yet, and after the next refused save
+    await cursor(field, 'end')
+    await backspace(field)
+    await settle(AUTOSAVE)
+    expect(field.isConnected).toBe(true)
+    expect(field.value).toBe(long.slice(1))
+    expect(document.activeElement).toBe(field)
+    await cursor(field, 'all')
+    await insert(field, 'Short')
+    await settle(AUTOSAVE)
+    const stored = save.mock.lastCall?.[3]
+    expect(fromPuckData(stored, FULL_BLOCK_REGISTRY)).toMatchObject({ ok: true })
+    expect(JSON.stringify(stored)).toContain('"Short"')
+    expect(JSON.stringify(stored)).toContain('Lamps for streets')
+    expect(problem()).toBeNull()
+  })
+
+  it('the editor for phones: after the first text comes the next', async () => {
+    await open(pageOf(sizes(), block('VariantSelector', 'later', { title: 'd'.repeat(90) })), lang, { width: 390 })
+    await click(button(WORDS[lang].save))
+    await settle(200)
+    const first = fieldWith(LONG, problem() as HTMLElement)
+    await cursor(first, 'all')
+    await insert(first, 'Short')
+    await settle(AUTOSAVE)
+    const next = fieldWith('d'.repeat(90), problem() as HTMLElement)
+    await cursor(next, 'all')
+    await insert(next, 'Shorter')
+    await settle(AUTOSAVE)
+    expect([propsOf(ID, save.mock.lastCall?.[3].content).title, propsOf('later', save.mock.lastCall?.[3].content).title]).toEqual(['Short', 'Shorter'])
+    expect(problem()).toBeNull()
   })
 })

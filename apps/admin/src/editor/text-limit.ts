@@ -45,7 +45,8 @@ export function keepWithin(before: string, next: string, limit: number, start?: 
   const removed = before.length - from - tail
   const outside = from + tail
   // where the rest alone fills the field, as much may be put in as is taken out
-  const room = outside >= limit ? removed : limit - outside
+  // (but words that alone do not fit the field are cut to it)
+  const room = inserted.length > limit && outside < limit ? limit - outside : Math.max(removed, limit - outside)
   if (next.length <= limit || inserted.length <= room) return { value: next, caret: next.length - tail, inserted, cut: false }
   const kept = cutAt(inserted, room)
   return { value: before.slice(0, from) + kept + before.slice(before.length - tail), caret: from + kept.length, inserted, cut: true }
@@ -63,3 +64,6 @@ export function countNote(length: number, limit: number, locale: Locale): string
 }
 
 export const cutNote = (limit: number, locale: Locale): string => words(locale).textCut.replace('{limit}', String(limit))
+
+/** Why a formatted text with more paragraphs than the page takes is not taken over */
+export const partsRefusal = (locale: Locale): string => words(locale).rtTooLong

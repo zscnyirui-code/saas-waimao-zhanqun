@@ -7,9 +7,10 @@ import { createContext, type ReactElement, useContext, useEffect, useState } fro
 import en from '@/app/editor/window-messages/en.json'
 import zhCN from '@/app/editor/window-messages/zh-CN.json'
 import { Button } from '@/components/ui/button'
-import { type PropPath, tooLongTexts } from './inline-edit.ts'
+import { type PropPath, tooLongTexts, valueAt, withValueAt } from './inline-edit.ts'
+import { LimitedField } from './limited-field.tsx'
 import { propLabel, rootLimit } from './puck-config.ts'
-import { walkAll } from './tree.ts'
+import { findBlockById, walkAll } from './tree.ts'
 
 type Locale = 'zh-CN' | 'en'
 
@@ -19,6 +20,8 @@ export interface LongText {
   type: string
   path: PropPath
   text: string
+  /** the most characters the field takes */
+  max: number
 }
 
 /** Every text of the page that is longer than its field allows, in page order */
@@ -28,40 +31,104 @@ export function findTooLong(data: unknown, registry: BlockRegistry): LongText[] 
   const root = (page.root as { props?: Record<string, unknown> } | undefined)?.props ?? {}
   for (const key of ['title', 'description'] as const) {
     const text = root[key]
-    if (typeof text === 'string' && text.length > (rootLimit(key) ?? Number.POSITIVE_INFINITY)) out.push({ blockId: null, type: '', path: [key], text })
+    const max = rootLimit(key) ?? Number.POSITIVE_INFINITY
+    if (typeof text === 'string' && text.length > max) out.push({ blockId: null, type: '', path: [key], text, max })
   }
   walkAll(page.content as unknown[], (block) => {
     const def = registry.get(block.type)
     if (!def) return
     const props = Object.fromEntries(Object.entries(block.props).filter(([key]) => key !== 'id' && key !== 'hidden' && !key.startsWith('_')))
-    for (const { path } of tooLongTexts(def, props)) {
+    for (const { path, max } of tooLongTexts(def, props)) {
       // a section inside a section is looked at when the walk gets there
       if ((def.slots ?? []).includes(String(path[0]))) continue
-      const text = path.reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], props) as string
-      out.push({ blockId: String(block.props.id), type: block.type, path, text })
+      out.push({ blockId: String(block.props.id), type: block.type, path, text: valueAt(props, path) as string, max })
     }
   })
   return out
 }
 
+/** What the page holds at that place now */
+export function textNow(data: unknown, to: LongText): string {
+  const page = data as PageData
+  const props = to.blockId === null ? (page.root as { props?: Record<string, unknown> } | undefined)?.props : findBlockById(page, to.blockId)?.props
+  const text = valueAt(props, to.path)
+  return typeof text === 'string' ? text : ''
+}
+
+/** A copy of the page with that text written anew */
+export function withText<T>(data: T, to: LongText, text: string): T {
+  const page = data as { root: { props?: Record<string, unknown> }; content: unknown[] }
+  if (to.blockId === null) return { ...page, root: { ...page.root, props: withValueAt(page.root.props ?? {}, to.path, text) } } as T
+  const walk = (items: unknown[]): unknown[] =>
+    items.map((item) => {
+      const block = item as { props?: Record<string, unknown> } | null
+      if (!block?.props) return item
+      if (block.props.id === to.blockId) return { ...block, props: withValueAt(block.props, to.path, text) }
+      return { ...block, props: Object.fromEntries(Object.entries(block.props).map(([key, value]) => [key, Array.isArray(value) ? walk(value) : value])) }
+    })
+  return { ...page, content: walk(page.content) } as T
+}
+
+const fieldName = (path: PropPath, locale: Locale): string => path.map((key) => (typeof key === 'number' ? String(key + 1) : propLabel(key, locale))).join(' ')
+
+const sectionOf = (long: LongText, locale: Locale, sectionName: (type: string) => string): string =>
+  long.blockId === null ? (locale === 'en' ? en : zhCN).tooLongPage : sectionName(long.type)
+
+/** The field of a text by section and name */
+export const textLabel = (long: LongText, locale: Locale, sectionName: (type: string) => string): string =>
+  `${sectionOf(long, locale, sectionName)}: ${fieldName(long.path, locale)}`
+
 /** One sentence: the first such text by section and field, and how many more there are */
 export function tooLongSentence(long: readonly LongText[], locale: Locale, sectionName: (type: string) => string): string {
   const t = locale === 'en' ? en : zhCN
   const [first] = long as [LongText]
-  const field = first.path.map((key) => (typeof key === 'number' ? String(key + 1) : propLabel(key, locale))).join(' ')
-  const said = t.tooLongOne.replace('{section}', () => (first.blockId === null ? t.tooLongPage : sectionName(first.type))).replace('{field}', () => field)
+  const said = t.tooLongOne.replace('{section}', () => sectionOf(first, locale, sectionName)).replace('{field}', () => fieldName(first.path, locale))
   const more = long.length - 1
   if (more === 0) return said
   return `${said} ${(more === 1 ? t.tooLongMoreOne : t.tooLongMore).replace('{count}', String(more))}`
 }
 
-export function SaveProblem({ words, locale, onGo }: { words: string; locale: Locale; onGo: () => void }): ReactElement {
+/**
+ * The message of a page that cannot be saved. It leads to the text with a button; where there is no field to lead to (the
+ * editor for phones), `edit` puts the text into the message itself.
+ */
+export function SaveProblem({
+  words,
+  locale,
+  onGo,
+  edit,
+}: {
+  words: string
+  locale: Locale
+  onGo: () => void
+  edit?: { to: LongText; value: string; sectionName: (type: string) => string; onChange: (text: string) => void; onHold: (held: boolean) => void }
+}): ReactElement {
   return (
-    <div data-save-problem="" role="alert" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2">
+    // red on white reads at 4.8:1; on the pink of `danger-soft` it would not reach 4.5:1
+    <div
+      data-save-problem=""
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-[var(--radius-control)] border border-danger bg-surface px-3 py-2"
+    >
       <p className="min-w-0 flex-1 text-sm font-medium text-danger">{words}</p>
-      <Button type="button" variant="outline" className="min-h-11 min-w-11" onClick={onGo}>
-        {(locale === 'en' ? en : zhCN).tooLongGo}
-      </Button>
+      {edit ? (
+        <div className="w-full">
+          <LimitedField
+            key={`${edit.to.blockId} ${edit.to.path.join('.')}`}
+            multiline
+            figures
+            limit={edit.to.max}
+            locale={locale}
+            value={edit.value}
+            onChange={edit.onChange}
+            box={{ rows: 4, 'aria-label': textLabel(edit.to, locale, edit.sectionName), onFocus: () => edit.onHold(true), onBlur: () => edit.onHold(false) }}
+          />
+        </div>
+      ) : (
+        <Button type="button" variant="outline" className="min-h-11 min-w-11" onClick={onGo}>
+          {(locale === 'en' ? en : zhCN).tooLongGo}
+        </Button>
+      )}
     </div>
   )
 }
@@ -73,20 +140,26 @@ export interface Jump {
 }
 export const JumpContext = createContext<Jump | null>(null)
 
-/** Focuses the field that holds the text, once it has been drawn; a folded entry of a list is opened on the way */
+/** Focuses the field of that path, in the settings of its section; a folded entry of a list is opened on the way */
 export function focusText(to: LongText, tries = 40, opened = false): void {
   const form = document.querySelector('form[class*="PuckFields"]')
-  const field = [...(form?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea') ?? [])].find((one) => one.value === to.text)
+  const name = String(to.path[0])
+  const entry = to.path.find((key) => typeof key === 'number')
+  const rows = form?.querySelectorAll<HTMLElement>(`[data-field="${name}"] [data-dnd-container] > div`)
+  const row = entry === undefined ? undefined : rows?.[entry]
+  const boxes = [...((row ?? form)?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea') ?? [])]
+  // a plain field bears the name of its property; one inside a list or a group is told apart by what it holds
+  // an input shows no line breaks, and a textarea shows every kind as one
+  const plain = (text: string) => text.replace(/[\r\n]+/g, '')
+  const holding = boxes.filter((one) => plain(one.value) === plain(to.text))
+  const field = holding.find((one) => one.name === name) ?? holding[0]
   if (field) {
     for (let fold = field.closest('details'); fold; fold = fold.parentElement?.closest('details') ?? null) fold.open = true
     field.focus()
     field.scrollIntoView?.({ block: 'center' })
     return
   }
-  const entry = to.path.find((key) => typeof key === 'number')
-  const rows = form?.querySelectorAll<HTMLElement>(`[data-field="${String(to.path[0])}"] [data-dnd-container] > div`)
-  const row = entry === undefined || opened ? undefined : rows?.[entry]
-  ;(row?.firstElementChild as HTMLElement | undefined)?.click()
+  if (!opened) (row?.firstElementChild as HTMLElement | undefined)?.click()
   if (tries > 0) setTimeout(() => focusText(to, tries - 1, opened || row !== undefined), 25)
 }
 

@@ -27,8 +27,20 @@ import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { overtakenRefusals, pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
-import { findTooLong, type Jump, JumpContext, JumpInside, type LongText, SaveProblem, tooLongSentence } from '@/editor/save-problem'
+import {
+  findTooLong,
+  type Jump,
+  JumpContext,
+  JumpInside,
+  type LongText,
+  SaveProblem,
+  textLabel,
+  textNow,
+  tooLongSentence,
+  withText,
+} from '@/editor/save-problem'
 import { sectionName } from '@/editor/section-catalog'
+import { counterFrom } from '@/editor/text-limit'
 import { deepEqual } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
@@ -302,14 +314,24 @@ export function EditorClient({
   // the texts that are too long for the page to be saved, as the last refused save had them
   const [tooLong, setTooLong] = useState<readonly LongText[] | null>(null)
   const [jump, setJump] = useState<Jump | null>(null)
+  // the text being put right in the message itself: it stays there while it is still typed at its limit
+  const [inHand, setInHand] = useState<LongText | null>(null)
   // set on every render: the autosave keeps its first view of the language and of which editor is open
   const sayTooLong = useRef<(long: readonly LongText[]) => string>(() => '')
-  /** Why a page was refused, when a text on it is too long: plain words for every place that says so */
-  const refusedFor = useCallback((page: Data): string | null => {
+  const plainWords = useRef<string | null>(null)
+  /**
+   * What is said of a refused page, for every place that says so: when a text on it is too long, one plain sentence takes
+   * the place of the schema's own words about texts. Whatever else was refused stays as it came.
+   */
+  const refusedFor = useCallback((page: Data, issues: readonly string[]): string[] => {
     const long = findTooLong(page, FULL_BLOCK_REGISTRY)
     setTooLong(long.length > 0 ? long : null)
-    return long.length > 0 ? sayTooLong.current(long) : null
+    plainWords.current = long.length > 0 ? sayTooLong.current(long) : null
+    return plainWords.current === null ? [...issues] : [plainWords.current, ...issues.filter((issue) => !/Too big: expected string/.test(issue))]
   }, [])
+  /** A reason inside a sentence of its own, unless it already says by itself that the page is not saved */
+  const inWords = (reason: string, wrap: (reason: string) => string): string =>
+    plainWords.current !== null && reason.startsWith(plainWords.current) ? reason : wrap(reason)
   const savingForPreviewRef = useRef(false)
   const savingByHandRef = useRef(false)
   const previewsMadeRef = useRef(0)
@@ -509,8 +531,7 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: false, conflict: true, currentVersion: r.currentVersion }
         }
-        const why = refusedFor(payload)
-        return { ok: false, issues: why ? [why] : r.issues }
+        return { ok: false, issues: refusedFor(payload, r.issues) }
       },
       onStateChange: (next) => setAutosaveState(next),
     })
@@ -702,7 +723,10 @@ export function EditorClient({
         ? previewAction(d, locale, look, persistedPageId)
         : previewAction(d, locale, look)
     ).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
-    if (!r.ok) return finish({ kind: 'previewError', message: t('previewFailed', { message: r.message }) })
+    if (!r.ok) {
+      const why = refusedFor(d, r.message.split('; ')).join(' ')
+      return finish({ kind: 'previewError', message: inWords(why, () => t('previewFailed', { message: r.message })) })
+    }
     const source = hasRealSite && persistedPageId && stored > 0 ? { pageId: persistedPageId, version: stored, locale, overrides: look } : null
     const older = 'older' in r && r.older === true
     finish({ kind: 'preview', html: r.html, source, older, made: ++previewsMadeRef.current, edit: request.edit, overrides: look, note })
@@ -827,8 +851,27 @@ export function EditorClient({
 
   sayTooLong.current = (long) =>
     tooLongSentence(long, uiLocale, (type) => (easy ? sectionName(type, uiLocale) : (FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type)))
-  const saveProblem = tooLong ? (
-    <SaveProblem words={sayTooLong.current(tooLong)} locale={uiLocale} onGo={() => setJump({ to: tooLong[0] as LongText })} />
+  // the editor for phones has no field for a section inside a section, an entry of a list or the page itself
+  const phone = !easy && mode === 'simple'
+  const first = phone && inHand && textNow(data, inHand).length >= counterFrom(inHand.max) ? inHand : tooLong?.[0]
+  const sectionLabel = (type: string): string => FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type
+  const saveProblem = first ? (
+    <SaveProblem
+      words={tooLong ? sayTooLong.current(tooLong) : textLabel(first, uiLocale, sectionLabel)}
+      locale={uiLocale}
+      onGo={() => setJump({ to: { ...first, text: textNow(data, first) } })}
+      {...(phone
+        ? {
+            edit: {
+              to: first,
+              value: textNow(data, first),
+              sectionName: sectionLabel,
+              onChange: (text: string) => void replaceData(withText(data, first, text)),
+              onHold: (on: boolean) => setInHand(on ? first : null),
+            },
+          }
+        : {})}
+    />
   ) : null
 
   const doPublish = async (d: Data, draftVersion = version): Promise<void> => {
@@ -876,8 +919,10 @@ export function EditorClient({
         notices: r.notices,
       })
     } else if (r.code === 'validation_failed') {
-      refusedFor(d)
-      showPublishResult({ kind: 'validation_failed', issues: r.issues, ...('fixes' in r ? { fixes: r.fixes } : {}) })
+      const issues = refusedFor(d, r.issues)
+      // each way to put one right stays with its own issue
+      const fixes = 'fixes' in r ? issues.map((issue) => r.fixes?.[r.issues.indexOf(issue)] ?? '') : undefined
+      showPublishResult({ kind: 'validation_failed', issues, ...(fixes ? { fixes } : {}) })
     } else if (r.code === 'no_site') {
       showPublishResult({ kind: 'no_site', message: r.message })
     } else if (r.code === 'conflict') {
@@ -920,7 +965,7 @@ export function EditorClient({
     // typing on while it is saved is fine: the preview shows what was stored and says so
     const state = controller.getState()
     const why = state.kind === 'conflict' ? previewCopy(zh).conflict : state.kind === 'error' ? state.message : null
-    return why === null ? null : previewCopy(zh).notSaved.replace('{reason}', () => why)
+    return why === null ? null : inWords(why, (reason) => previewCopy(zh).notSaved.replace('{reason}', () => reason))
   }
 
   /** The easy editor has no separate step for saving: publishing stores the page first. */
@@ -937,7 +982,7 @@ export function EditorClient({
           state?.kind === 'conflict'
             ? windowCopy.saveConflict
             : state?.kind === 'error'
-              ? windowCopy.saveRefused.replace('{reason}', () => state.message)
+              ? inWords(state.message, (message) => windowCopy.saveRefused.replace('{reason}', () => message))
               : undefined
         setPublishLine({ kind: 'failed', why, details: false })
         pushToast({ tone: 'danger', message: windowCopy.notPublished, durationMs: RESULT_TOAST_MS })
@@ -998,7 +1043,8 @@ export function EditorClient({
       // 读取真实版本记录，供冲突卡片做只读比较
       void loadVersions(pageId)
     } else {
-      setSaveNote({ kind: 'error', text: t('saveFailed', { message: refusedFor(d) ?? r.issues.join('; ') }) })
+      const why = refusedFor(d, r.issues).join('; ')
+      setSaveNote({ kind: 'error', text: inWords(why, (message) => t('saveFailed', { message })) })
     }
   }
 
@@ -1239,12 +1285,14 @@ export function EditorClient({
               : `Conflict: server is at v${autosaveState.currentVersion}`
             : autosaveState.kind === 'error'
               ? zh
-                ? `自动保存失败：${autosaveState.message}`
-                : `Autosave failed: ${autosaveState.message}`
+                ? `自动保存失败${tooLong ? '' : `：${autosaveState.message}`}`
+                : `Autosave failed${tooLong ? '' : `: ${autosaveState.message}`}`
               : zh
                 ? `草稿第 ${version} 版`
                 : `Draft v${version}`
 
+  // formatted text the page cannot take waits in its box: nothing says "saved" meanwhile
+  const textWaits = pendingRefusals(refusedByKey, data).length > 0
   const autosaveIsAlert = autosaveState.kind === 'conflict' || autosaveState.kind === 'error'
   const conflict = manualConflict ?? (autosaveState.kind === 'conflict' ? { base: autosaveState.version, current: autosaveState.currentVersion } : null)
   const conflictComparison = conflict && comparison?.fromVersion === conflict.base && comparison.toVersion === conflict.current ? comparison : null
@@ -1659,7 +1707,7 @@ export function EditorClient({
                   ? 'saving'
                   : autosaveState.kind === 'dirty'
                     ? 'unsaved'
-                    : autosaveState.kind === 'error'
+                    : autosaveState.kind === 'error' || textWaits
                       ? 'problem'
                       : 'saved',
           }}
@@ -1769,12 +1817,12 @@ export function EditorClient({
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {/* Figma [116:276] 自动保存状态：12/400 #94a3b8（text-xs font-normal text-ink-subtle） */}
           <span
-            data-autosave-status={autosaveState.kind}
+            data-autosave-status={textWaits && autosaveState.kind === 'saved' ? 'dirty' : autosaveState.kind}
             role={autosaveIsAlert ? 'alert' : 'status'}
             aria-live={autosaveIsAlert ? 'assertive' : autosaveState.kind === 'saved' ? 'polite' : 'off'}
             className={autosaveIsAlert ? 'text-xs font-medium text-danger' : 'text-xs font-normal text-ink-subtle'}
           >
-            {autosaveLabel}
+            {textWaits && autosaveState.kind === 'saved' ? (zh ? '有文字尚未保存' : 'Some text is not saved') : autosaveLabel}
           </span>
           {autosaveState.kind === 'error' ? (
             <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void autosaveRef.current?.flush()}>
@@ -1905,6 +1953,7 @@ export function EditorClient({
         <AiPanel
           data={data}
           locale={locale}
+          refusal={refusedFor}
           onReplace={replaceData}
           pageId={persisted?.openedById ? persistedPageId : undefined}
           lockHolderNow={lockHolderNow}

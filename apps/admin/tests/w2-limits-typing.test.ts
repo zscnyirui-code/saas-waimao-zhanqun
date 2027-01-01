@@ -9,7 +9,25 @@
 import { act } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeEditor, content, loadParts, openEditor, select, settle, store } from './c3-pr2299-window.ts'
-import { backspace, clipboard, compose, cursor, defOf, type Field, fieldWith, insert, type Lang, panel, paste, seen, type, unfold } from './w2-limits-kit.ts'
+import {
+  ADDRESS,
+  backspace,
+  browserLineBreaks,
+  clipboard,
+  compose,
+  cursor,
+  defOf,
+  type Field,
+  fieldsIn,
+  fieldWith,
+  insert,
+  type Lang,
+  panel,
+  paste,
+  seen,
+  type,
+  unfold,
+} from './w2-limits-kit.ts'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/app/editor/actions', () => ({ saveDraftAction: vi.fn(), previewAction: vi.fn(), publishAction: vi.fn() }))
@@ -197,6 +215,70 @@ describe('settings', () => {
     await cursor(field(), 'all')
     await paste(field(), a(81))
     expect(said(80, 'zh-CN')).toBe(1)
+  })
+
+  it.each([
+    ['lines', `${a(190)}\r\n${'b'.repeat(190)}\r\nend`, /^a{190}\n?b{5}(x+)b{185}\n?end$/, 196],
+    ['line', `${a(35)}\n${'b'.repeat(35)}`, /^a{35}\n?b{5}(x+)b{30}$/, 40],
+    ['line', `${a(35)}\r\n${'b'.repeat(35)}`, /^a{30}(x+)a{5}\n?b{35}$/, 30],
+  ] as const)('%s with a stored line break: a cut paste leaves all that stands behind it', async (place, words, whole, at) => {
+    const back = browserLineBreaks()
+    try {
+      const { limit, stored } = await open(place, words)
+      const input = fieldsIn(panel()).find((one) => one.value.startsWith('aaaa')) as Field
+      await cursor(input, at)
+      await paste(input, 'x'.repeat(60))
+      const kept = stored().replace(/\r/g, '')
+      expect(kept).toMatch(whole)
+      // filled up, give or take the breaks that a browser does not show
+      expect(whole.exec(kept)?.[1]?.length).toBeGreaterThanOrEqual(limit - words.length)
+      expect(stored().length).toBeLessThanOrEqual(limit)
+      expect(said(limit)).toBe(1)
+    } finally {
+      back()
+    }
+  })
+
+  it.each(['insert', 'paste'] as const)('a text that is too long takes a change that makes it shorter as it is (%s)', async (how) => {
+    const { field, stored } = await open('line', `lights ${a(78)}`)
+    const input = field()
+    await act(async () => {
+      input.focus()
+      input.setSelectionRange(0, 6)
+    })
+    await (how === 'paste' ? paste(input, 'LED') : insert(input, 'LED'))
+    expect(stored()).toBe(`LED ${a(78)}`)
+    expect(said(80)).toBe(0)
+  })
+
+  it('says that an address was cut, also when the spaces around it are not stored', async () => {
+    await openEditor({
+      page: { root: { props: { title: 'Home' } }, content: [block('Button', { action: { label: 'Go', link: { kind: 'url', href: ADDRESS } } })] },
+      props: { persisted: undefined },
+    })
+    await select(0)
+    const input = fieldWith(ADDRESS)
+    await cursor(input, 'all')
+    await paste(input, `${ADDRESS}${a(1980)}${' '.repeat(20)}more`)
+    const { href } = (content()[0]?.props.action as { link: { href: string } }).link
+    expect(href).toBe(`${ADDRESS}${a(1980)}`)
+    expect(said(2000)).toBe(1)
+  })
+
+  // happy-dom has no layout: that the words come into a place kept for them is all that can be seen here
+  it.each(KINDS)('what is said of a cut moves nothing below it (%s)', async (place) => {
+    const { limit, field } = await open(place, 'old')
+    const before = new Set(document.querySelectorAll('*'))
+    await cursor(field(), 'all')
+    await paste(field(), a(limit + 1))
+    const words = [...panel().querySelectorAll<HTMLElement>('[role="status"]')].find((one) => CUT.en(limit).test(one.textContent ?? ''))
+    expect(words).toBeDefined()
+    // out of the flow itself, or inside something that was there before and has a height
+    const above: HTMLElement[] = []
+    for (let one = words as HTMLElement; above.length === 0 || !before.has(above.at(-1) as Element); one = one.parentElement as HTMLElement) above.push(one)
+    const home = above.at(-1) as HTMLElement
+    const floats = above.some((one) => /(^|\s)(absolute|fixed)(\s|$)/.test(one.className) || /absolute|fixed/.test(one.style.position))
+    expect(floats || /(^|\s)(min-)?h-/.test(home.className) || Boolean(home.style.minHeight || home.style.height)).toBe(true)
   })
 
   it('undo and redo go over a cut', async () => {
