@@ -5,7 +5,7 @@ import type { BlockDefinition } from '@platform/sitespec'
 import { act } from 'react'
 import { sampleProps } from '@/editor/section-catalog'
 import { content, ROOT_ZONE, settle, store } from './c3-pr2299-window.ts'
-import { ADDRESS, cursor, examplesOf, type Field, fieldsIn, insert, type Json, jsonOf, type Lang, type Props, panel } from './w2-limits-kit.ts'
+import { ADDRESS, cursor, examplesOf, type Field, fieldsIn, insert, type Json, jsonOf, type Lang, offers, type Props, panel } from './w2-limits-kit.ts'
 
 export type Path = (string | number)[]
 type Box = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -93,6 +93,18 @@ export function filled(def: BlockDefinition): Props[] {
   const more = [sampleProps(def, 'en'), structuredClone(def.defaults) as Props]
   const own = (props: Props) => Object.fromEntries(Object.entries(props).filter(([key]) => key !== 'id' && !key.startsWith('_')))
   return [...built, ...more.map(own)].filter((props, n, all) => all.findIndex((one) => same(one, props)) === n)
+}
+/** The first example, and another one for the settings it does not offer: between them every one of these settings is there */
+export function examplesFor(def: BlockDefinition, keys: readonly string[]): { props: Props; keys: string[] }[] {
+  const out: { props: Props; keys: string[] }[] = []
+  let left = [...keys]
+  for (const props of filled(def)) {
+    const here = left.filter((key) => offers(props, key) && (key !== 'examplePictures' || props[key] !== undefined))
+    if (here.length > 0) out.push({ props, keys: here })
+    left = left.filter((key) => !here.includes(key))
+  }
+  if (left.length > 0) throw new Error(`no example of ${def.type} offers ${left.join(', ')}`)
+  return out
 }
 /** What a value looks like apart from the words made up for it: two with the same shape are drawn and edited by the same controls */
 export const shapeOf = (value: unknown): string => JSON.stringify(value)?.replace(/qz\d+/g, 'qz') ?? ''

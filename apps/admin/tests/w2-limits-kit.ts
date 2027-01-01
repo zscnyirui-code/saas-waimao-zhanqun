@@ -69,10 +69,22 @@ export function textsOf(def: BlockDefinition): string[] {
   return [...out]
 }
 
+/** What a section shows of the shop's own goods; with none of it, and `examples` on, it draws samples */
+const NO_PRODUCTS: Props = { source: { kind: 'all' }, productIds: [], items: [] }
+const withSamples = (props: Props): Props => ({
+  ...props,
+  ...Object.fromEntries(Object.entries(NO_PRODUCTS).filter(([key]) => key in props)),
+  examples: true,
+})
+/** Whether the settings offer this one on a block with these values: the pictures of the samples only while samples are drawn */
+export const offers = (props: Props, key: string): boolean =>
+  key !== 'examplePictures' || (props.examples === true && JSON.stringify(withSamples(props)) === JSON.stringify(props))
+
 /** The start of every address that is typed: some editors store a link only once it is one */
 export const ADDRESS = 'https://a.example/'
 const LIKE = ['words', '1:1', 'dQw4w9WgXcQ', '123456789', '2026-12-31']
-/** The block with everything in it that the schema knows, once per branch of its unions; facts only where they must be. No two texts are the same. */
+/** The block with everything in it that the schema knows, once per branch of its unions; facts only where they must be. No two texts are
+ * the same. The pictures of the samples stand in one more example, last, that draws samples; all others have products of their own. */
 export function examplesOf(def: BlockDefinition): Props[] {
   let ways = 1
   let count = 0
@@ -99,6 +111,10 @@ export function examplesOf(def: BlockDefinition): Props[] {
     Object.fromEntries(Object.entries(whole.properties ?? {}).flatMap(([key, inner]) => (OWN(def).includes(key) ? [] : [[key, fill(inner, way)]])))
   const out = [made(0)]
   for (let way = 1; way < ways; way++) out.push(made(way))
+  if (whole.properties?.examplePictures) {
+    for (const props of out) delete props.examplePictures
+    out.push(withSamples(made(0)))
+  }
   return out.map((props) => ({ ...props, ...Object.fromEntries((def.slots ?? []).map((slot) => [slot, []])) }))
 }
 

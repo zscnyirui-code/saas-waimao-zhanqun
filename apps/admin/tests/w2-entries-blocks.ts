@@ -15,6 +15,7 @@ import {
   branches,
   type EntryField,
   entryFields,
+  examplesFor,
   FACT,
   FACT_WORDS,
   filled,
@@ -35,7 +36,7 @@ import {
   tryEveryControl,
   WITH_ENTRIES,
 } from './w2-entries-kit.ts'
-import { fieldsIn, jsonOf, type Lang, limitAt, type Props, textsOf } from './w2-limits-kit.ts'
+import { fieldsIn, jsonOf, type Lang, limitAt, offers, type Props, textsOf } from './w2-limits-kit.ts'
 
 /** Every value an entry holds at a field, over all examples; `items.*.results.*.label` looks into the inner entries too */
 const valuesAt = (props: Props, place: string): unknown[] =>
@@ -60,11 +61,11 @@ const drawnAnew = ({ list, schema }: EntryField) =>
   list.includes('*') || isLink(schema) || branches(schema).some((one) => one.items || ['number', 'integer', 'boolean'].includes(one.type ?? ''))
 const LINK_PARTS = ['kind', 'href', 'newTab', 'pageId', 'productId', 'categoryId']
 
-/** Controls of the entries without a name, and labels that are keys of the code, in the block that is open */
-async function labelFaults(def: BlockDefinition, lang: Lang): Promise<string[]> {
+/** Controls of the entries without a name, and labels that are keys of the code, in these settings of the block that is open */
+async function labelFaults(def: BlockDefinition, lang: Lang, keys: readonly string[]): Promise<string[]> {
   const faults = new Set<string>()
   const fields = entryFields(def)
-  for (const key of new Set(fields.map((field) => field.list.split('.')[0] as string))) {
+  for (const key of keys) {
     if (OWN_EDITOR.has(key)) continue
     const own = fields.filter((field) => field.list.split('.')[0] === key)
     const fresh = own.filter(drawnAnew)
@@ -132,7 +133,7 @@ export function everyField(part: 0 | 1): void {
       for (const props of examples) {
         // one at a time: the page beside the settings is drawn again after every key
         await restore({ ...props, id: 's0' })
-        for (const key of keys) {
+        for (const key of keys.filter((one) => offers(props, one))) {
           // another branch of a union elsewhere in the block: this list is the same and was used already
           const shape = `${key} ${shapeOf(props[key])}`
           if (used.has(shape)) continue
@@ -156,25 +157,30 @@ export function everyField(part: 0 | 1): void {
         expect(content()).toHaveLength(1)
       }
       expect.soft([...faults].sort(), 'changed safely, or shown').toEqual([])
-      await restore({ ...(examples[0] as Props), id: 's0' })
-      expect.soft(await labelFaults(def, 'en'), 'labels').toEqual([])
-      expect.soft(await addFaults(def, keys, stored()), 'an entry added with the button can be saved').toEqual([])
+      for (const one of examplesFor(def, keys)) {
+        await restore({ ...one.props, id: 's0' })
+        expect.soft(await labelFaults(def, 'en', one.keys), 'labels').toEqual([])
+        expect.soft(await addFaults(def, one.keys, stored()), 'an entry added with the button can be saved').toEqual([])
+      }
       expect(reached.size + [...unseen.keys()].filter((place) => OWN_EDITOR.has(place.split('.')[0] as string)).length).toBeGreaterThan(0)
     })
   })
 
   it('zh-CN: what the panel draws for a list, a link, a number or a yes/no inside an entry has a Chinese label', { timeout: 120_000 }, async () => {
     const all = mine.filter((def) => entryFields(def).some(drawnAnew))
-    const content = all.map((def, n) => ({ type: def.type, props: { ...structuredClone(filled(def)[0]), id: `s${n}` } }))
+    const shown = all.flatMap((def) =>
+      examplesFor(def, [...new Set(entryFields(def).map((field) => field.list.split('.')[0] as string))]).map((one) => ({ def, ...one })),
+    )
+    const content = shown.map(({ def, props }, n) => ({ type: def.type, props: { ...structuredClone(props), id: `s${n}` } }))
     await openEditor({
       page: { root: { props: { title: 'Home' } }, content },
       locale: 'zh-CN',
       props: { persisted: undefined, uiLocale: 'zh-CN', factValues: { [FACT]: FACT_WORDS } },
     })
     const faults: string[] = []
-    for (const [n, def] of all.entries()) {
+    for (const [n, { def, keys }] of shown.entries()) {
       await select(n)
-      faults.push(...(await labelFaults(def, 'zh-CN')))
+      faults.push(...(await labelFaults(def, 'zh-CN', keys)))
     }
     expect(faults).toEqual([])
   })
