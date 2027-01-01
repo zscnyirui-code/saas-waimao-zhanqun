@@ -9,7 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fromPuckData } from '@/editor/puck-data'
 import { sectionName } from '@/editor/section-catalog'
 import { boxText, enter, linesOf, paste as pasteHtml, section, text } from './c3-pr2299-review1-box.ts'
-import { click, closeEditor, loadParts, openEditor, select, settle, store } from './c3-pr2299-window.ts'
+import { click, closeEditor, content, loadParts, openEditor, select, settle, store } from './c3-pr2299-window.ts'
 import { backspace, cursor, defOf, type Field, fieldWith, insert, jsonOf, type Lang, notTaken, panel, paste, propsOf, unfold } from './w2-limits-kit.ts'
 
 const { save, publish, preview, propose } = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn(), preview: vi.fn(), propose: vi.fn() }))
@@ -317,6 +317,18 @@ describe.each(LANGS)('a refusal is said once, %s', (lang) => {
 
 // A browser refuses to focus what is not visible, and the settings are still hidden when the button has just been pressed. happy-dom
 // focuses anything, so this does what a browser does; how long the panel stays hidden there only a real browser shows.
+const hidePanel = (): (() => void) => {
+  const hide = document.head.appendChild(document.createElement('style'))
+  hide.textContent = 'form[class*="PuckFields"], form[class*="PuckFields"] * { visibility: hidden }'
+  const own = HTMLElement.prototype.focus
+  HTMLElement.prototype.focus = function (this: HTMLElement, ...how) {
+    if (!hide.isConnected || !this.closest('form[class*="PuckFields"]')) own.apply(this, how)
+  }
+  return () => {
+    HTMLElement.prototype.focus = own
+    hide.remove()
+  }
+}
 describe.each(LANGS)('the button waits for settings that are not visible yet, %s', (lang) => {
   const pageTitle = 't'.repeat(125)
   it.each([
@@ -327,24 +339,41 @@ describe.each(LANGS)('the button waits for settings that are not visible yet, %s
     await edit('easy')
     await settle(AUTOSAVE)
     const go = problem()?.querySelector('button') as HTMLButtonElement
-    const hide = document.head.appendChild(document.createElement('style'))
-    hide.textContent = 'form[class*="PuckFields"], form[class*="PuckFields"] * { visibility: hidden }'
-    const own = HTMLElement.prototype.focus
-    HTMLElement.prototype.focus = function (this: HTMLElement, ...how) {
-      if (!hide.isConnected || !this.closest('form[class*="PuckFields"]')) own.apply(this, how)
-    }
+    const shown = hidePanel()
     try {
       go.focus()
       expect(document.activeElement).toBe(go)
       await click(go)
       await settle(250)
-      hide.remove()
+      shown()
       await settle(600)
       expect((document.activeElement as Field).value).toBe(long)
       expect(panel().contains(document.activeElement)).toBe(true)
     } finally {
-      HTMLElement.prototype.focus = own
-      hide.remove()
+      shown()
+    }
+  })
+
+  it.each(['a field', 'a button'] as const)('but not for a merchant who has gone on to %s meanwhile', async (kind) => {
+    await open(tooLongPage(), 'easy', lang)
+    await edit('easy')
+    await settle(AUTOSAVE)
+    const go = problem()?.querySelector('button') as HTMLButtonElement
+    const other = kind === 'a button' ? button(WORDS[lang].preview) : document.body.appendChild(document.createElement('input'))
+    const shown = hidePanel()
+    try {
+      go.focus()
+      await click(go)
+      await settle(100)
+      await act(async () => other?.focus())
+      expect(document.activeElement).toBe(other)
+      await settle(100)
+      shown()
+      await settle(600)
+      expect(document.activeElement).toBe(other)
+    } finally {
+      shown()
+      if (kind === 'a field') other?.remove()
     }
   })
 })
@@ -510,5 +539,185 @@ describe.each(LANGS)('the message on the phone, %s', (lang) => {
     expect(sentence()).toContain(defOf('FeatureStrip').label[lang])
     expect(sentence()).not.toContain(defOf('VariantSelector').label[lang])
     expect(fieldWith(next, problem() as HTMLElement)).toBeDefined()
+  })
+})
+
+// ---------------------------------------------------------------- lines that wait in an entry of a list
+
+/** The sections whose entries have a formatted answer in a plain field: the name of an entry, and its answer */
+const WITH_ANSWERS = { Faq: ['question', 'answer'], Accordion: ['heading', 'body'], Tabs: ['label', 'content'] } as const
+const PASTED = lines(MOST + 1).join('\n')
+type WithAnswers = keyof typeof WITH_ANSWERS
+
+describe.each(Object.keys(WITH_ANSWERS) as WithAnswers[])('%s: lines that wait in an entry belong to that entry', (type) => {
+  const [name, body] = WITH_ANSWERS[type]
+  const NAMES = ['First', 'Second', 'Third']
+  /** With the same answer in every entry, what is stored cannot tell them apart */
+  const ANSWERS = { 'different answers': ['One', 'Two', 'Three'], 'the same answer everywhere': ['Same', 'Same', 'Same'] } as const
+  type Kind = keyof typeof ANSWERS
+  const KINDS = Object.keys(ANSWERS) as Kind[]
+
+  const row = (entry: string) => {
+    let at: Element | null = fieldWith(entry)
+    while (at && !at.querySelector('[data-list-action="remove"]')) at = at.parentElement
+    if (!at) throw new Error(`no entry ${entry}`)
+    return at
+  }
+  const box = (entry: string) => row(entry).querySelector('textarea') as HTMLTextAreaElement
+  const notes = (entry: string) => [...row(entry).querySelectorAll('[role="alert"], [role="status"]')].map((one) => one.textContent ?? '').join('')
+  const press = async (entry: string, action: 'move-up' | 'move-down' | 'remove') => {
+    await click(row(entry).querySelector(`[data-list-action="${action}"]`))
+    // Puck makes one step of its history from what happens close together
+    await settle(700)
+  }
+  const undo = async () => {
+    await act(async () => store().history.back())
+    await settle(200)
+    // the step back may close the settings
+    await select(1)
+    await unfold()
+  }
+  const entries = () => propsOf(ID).items as Record<string, unknown>[]
+  const order = () => entries().map((one) => one[name])
+  const stored = (entry: string) => linesOf(entries().find((one) => one[name] === entry)?.[body])
+  const holders = () => order().filter((entry) => box(String(entry)).value === PASTED)
+
+  let kind: Kind = 'different answers'
+  const answerOf = (entry: string) => ANSWERS[kind][NAMES.indexOf(entry)] as string
+  const openWith = async (which: Kind, waitsIn: string) => {
+    kind = which
+    const items = NAMES.map((entry) => ({ [name]: entry, [body]: text(answerOf(entry)) }))
+    await open(pageOf(block(type, ID, { items })), 'easy', 'en')
+    await select(1)
+    await unfold()
+    await settle(700)
+    await cursor(box(waitsIn), 'all')
+    await paste(box(waitsIn), PASTED)
+    await settle(700)
+    waits(waitsIn)
+  }
+  /** Only this entry shows the lines and says why; nothing stored has changed, and nothing says "saved" */
+  const waits = (entry: string) => {
+    expect(holders()).toEqual([entry])
+    expect(notes(entry)).toMatch(WORDS.en.parts)
+    for (const other of order().map(String)) {
+      expect(stored(other)).toEqual(NAMES.includes(other) ? [answerOf(other)] : expect.any(Array))
+      if (other === entry) continue
+      expect(box(other).value).toBe(stored(other).join('\n'))
+      expect(notes(other)).toBe('')
+    }
+    expect(status()?.dataset.autosaveStatus).not.toBe('saved')
+  }
+  const waitsFor = async (entry: string) => {
+    waits(entry)
+    await settle(AUTOSAVE)
+    waits(entry)
+    await click(button('Publish'))
+    await settle(300)
+    expect(publish).not.toHaveBeenCalled()
+  }
+  const gone = async () => {
+    expect(holders()).toEqual([])
+    for (const entry of order().map(String)) {
+      expect(box(entry).value).toBe(answerOf(entry))
+      expect(notes(entry)).toBe('')
+    }
+    await settle(AUTOSAVE)
+    expect(status()?.dataset.autosaveStatus).toBe('saved')
+    await click(button('Publish'))
+    await settle(300)
+    expect(publish).toHaveBeenCalledTimes(1)
+  }
+
+  describe.each(KINDS)('%s', (which) => {
+    it.each([
+      ['First', 'move-down', ['Second', 'First', 'Third']],
+      ['Third', 'move-up', ['First', 'Third', 'Second']],
+    ] as const)('%s, %s', async (entry, action, after) => {
+      await openWith(which, entry)
+      await press(entry, action)
+      expect(order()).toEqual(after)
+      await waitsFor(entry)
+    })
+
+    it('another entry is moved past it', async () => {
+      await openWith(which, 'Second')
+      await press('First', 'move-down')
+      expect(order()).toEqual(['Second', 'First', 'Third'])
+      await waitsFor('Second')
+    })
+
+    it('the entry before it is deleted, and that is undone', async () => {
+      await openWith(which, 'Second')
+      await press('First', 'remove')
+      expect(order()).toEqual(['Second', 'Third'])
+      await settle(AUTOSAVE)
+      waits('Second')
+      await undo()
+      expect(order()).toEqual(NAMES)
+      await waitsFor('Second')
+    })
+
+    it('it is deleted itself: the lines go with it, and Publish is free', async () => {
+      await openWith(which, 'First')
+      await press('First', 'remove')
+      expect(order()).toEqual(['Second', 'Third'])
+      await gone()
+    })
+
+    it('it is deleted itself and that is undone: no other entry shows the lines', async () => {
+      await openWith(which, 'First')
+      await press('First', 'remove')
+      await undo()
+      expect(order()).toEqual(NAMES)
+      // whether the lines come back with their entry is left open; what is shown and what is said must agree
+      if (holders().length > 0) await waitsFor('First')
+      else await gone()
+    })
+
+    it('it is moved and that is undone: the lines go back with it', async () => {
+      await openWith(which, 'First')
+      await press('First', 'move-down')
+      await undo()
+      expect(order()).toEqual(NAMES)
+      await waitsFor('First')
+    })
+
+    it.each(['below', 'above'] as const)('an entry is added %s it', async (where) => {
+      await openWith(which, 'Second')
+      if (where === 'below') await click(panel().querySelector(`[data-field="items"] [data-list-action="add"]`))
+      else {
+        const section = content()[1] as { type: string; props: object }
+        const items = [{ [name]: 'New', [body]: text('Fresh') }, ...entries()]
+        await act(async () =>
+          store().dispatch({
+            type: 'replace',
+            destinationIndex: 1,
+            destinationZone: 'root:default-zone',
+            data: { ...section, props: { ...section.props, items } },
+          }),
+        )
+        await select(0)
+        await select(1)
+        await unfold()
+      }
+      await settle(700)
+      expect(order()).toHaveLength(4)
+      expect(order().indexOf('Second')).toBe(where === 'below' ? 1 : 2)
+      await waitsFor('Second')
+    })
+  })
+
+  it('put right after a move, the text is stored in the entry it was written in', async () => {
+    await openWith('the same answer everywhere', 'First')
+    await press('First', 'move-down')
+    waits('First')
+    await cursor(box('First'), 'all')
+    await paste(box('First'), 'Put right')
+    await settle(AUTOSAVE)
+    expect(order()).toEqual(['Second', 'First', 'Third'])
+    expect([stored('Second'), stored('First'), stored('Third')]).toEqual([['Same'], ['Put right'], ['Same']])
+    expect(holders()).toEqual([])
+    expect(status()?.dataset.autosaveStatus).toBe('saved')
   })
 })
