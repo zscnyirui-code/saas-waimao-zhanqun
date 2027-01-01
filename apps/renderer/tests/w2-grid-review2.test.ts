@@ -13,6 +13,8 @@ import { buildEditorCss, buildThemeCss, CHAT_LAUNCHER_CSS } from '../src/storefr
 interface El {
   readonly className: string
   readonly firstElementChild: El | null
+  readonly children: Iterable<El>
+  readonly childNodes: Iterable<{ readonly nodeType: number; readonly textContent: string | null }>
   matches(sel: string): boolean
   querySelector(sel: string): El | null
 }
@@ -152,6 +154,15 @@ function open(body: string, rules: readonly Rule[]) {
 }
 const px = (value: string) => Number.parseFloat(value || '0') * (value.endsWith('rem') ? 16 : 1)
 
+const room = (win: Win, el: El | null) => (el ? ['padding-left', 'padding-right'].map((name) => px(win.getComputedStyle(el).getPropertyValue(name))) : [])
+/** From the edge of a box to what it holds: its own room and the least any of its parts brings, so one part without is enough */
+function roomInside(win: Win, box: El | null): number[] {
+  if (!box) return []
+  const parts = [...box.children].map((part) => room(win, part))
+  if ([...box.childNodes].some(({ nodeType, textContent }) => nodeType === 3 && textContent?.trim())) parts.push([0, 0])
+  return room(win, box).map((own, side) => own + (parts.length ? Math.min(...parts.map((part) => part[side] ?? 0)) : 0))
+}
+
 const BOX = /(?:^|;)\s*(background(?:-color|-image)?|border(?:-left|-right|-inline(?:-start|-end)?)?|box-shadow|outline)\s*:\s*([^;]+)/g
 /** The rules of the sheet that draw a box: a ground, a line at the side or around, or a shadow (a line above is none) */
 const BOX_RULES = rulesOf(SITE_CSS).flatMap(({ selector, body }) => {
@@ -180,7 +191,6 @@ describe('1: a block that draws a box keeps the room inside it', () => {
   )
   const item = (way: string, n: number) => win.document.querySelector(`[data-look="${way}-${n}"] .grid-items`)?.firstElementChild ?? null
   const container = (el: El | null) => (el?.matches('.container') ? el : (el?.querySelector(':scope > .container') ?? null))
-  const room = (el: El | null) => (el ? ['padding-left', 'padding-right'].map((name) => px(win.getComputedStyle(el).getPropertyValue(name))) : [])
   const looks = LOOKS.map(([name], n) => {
     const plain = item('plain', n)
     const inner = container(plain)
@@ -203,18 +213,34 @@ describe('1: a block that draws a box keeps the room inside it', () => {
     )
   })
 
-  it.each(['beside', 'sized'])('a `.container` that is itself the box has the room it has in any grid (%s)', (way) => {
+  it.each(['beside', 'sized'])('a `.container` that is itself the box has the room it has in any grid, in itself or in its parts (%s)', (way) => {
     const boxes = looks.filter(({ own }) => own)
-    const rooms = (which: string) => Object.fromEntries(boxes.map(({ name, n }) => [name, room(container(item(which, n)))]))
+    const rooms = (which: string) => Object.fromEntries(boxes.map(({ name, n }) => [name, roomInside(win, container(item(which, n)))]))
     const plain = rooms('plain')
     for (const [name, both] of Object.entries(plain)) for (const one of both) expect(one, name).toBeGreaterThanOrEqual(8)
     expect(rooms(way)).toEqual(plain)
   })
 
+  it('words on the edge of a box are found, also when only one part of it, or one side, has no room', () => {
+    const panel = (rule: string, html = (drawn: string) => drawn) => {
+      const extra = rulesOf(rule)
+      const page = open(html(grid(block('FeatureStrip', { look: 'panel', ...WIDE }))), [...rules, ...extra])
+      const box = page.document.querySelector('.feature-strip-panel > .container')
+      expect(box && drawsBox(box)).toBe(true)
+      return roomInside(page, box)
+    }
+    expect(panel('')).toEqual([24, 24])
+    expect(panel('.feature-strip-panel .feature-item { padding: 0; }')).toEqual([0, 0])
+    expect(panel('.feature-strip-panel .feature-item:last-child { padding: 0; }')).toEqual([0, 0])
+    expect(panel('.feature-strip-panel .feature-item { padding: 1.5rem 0 1.5rem 1.5rem; }')).toEqual([24, 0])
+    // words of the box itself, next to parts that do have room
+    expect(panel('', (drawn) => drawn.replace(/(<div class="[^"]*grid-strip[^"]*"[^>]*>)/, '$1Words'))).toEqual([0, 0])
+  })
+
   it.each(['beside', 'sized'])('what lies in a root that is the box keeps its distance from the edge (%s)', (way) => {
     const tight = looks.filter(({ around, n }) => {
       const root = item(way, n)
-      const [outer, inner] = [room(root), room(container(root))]
+      const [outer, inner] = [room(win, root), room(win, container(root))]
       return around && outer.some((one, side) => one + (inner[side] ?? 0) < 8)
     })
     expect(tight.map(({ name }) => name)).toEqual([])
@@ -224,8 +250,8 @@ describe('1: a block that draws a box keeps the room inside it', () => {
     for (const name of ['Hero split', 'AboutStory', 'Accordion']) {
       const look = looks.find((one) => one.name === name)
       if (!look) throw new Error(`no look ${name}`)
-      expect(room(container(item('plain', look.n))), name).toEqual([16, 16])
-      for (const way of ['beside', 'sized']) expect(room(container(item(way, look.n))), `${name} ${way}`).toEqual([0, 0])
+      expect(room(win, container(item('plain', look.n))), name).toEqual([16, 16])
+      for (const way of ['beside', 'sized']) expect(room(win, container(item(way, look.n))), `${name} ${way}`).toEqual([0, 0])
     }
   })
 })
