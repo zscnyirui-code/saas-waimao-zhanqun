@@ -175,6 +175,12 @@ export function irreplaceableIds(page: PageData, ids: readonly string[]): string
   })
 }
 
+/** The types of these blocks of the page; undefined when one of them is not on it */
+export function typesOfBlocks(page: PageData, ids: readonly string[]): ReadonlySet<string> | undefined {
+  const types = ids.map((id) => findBlockById(page, id)?.type)
+  return types.every((type) => type !== undefined) ? new Set(types) : undefined
+}
+
 /**
  * A page keeps its way to ask. One of several may go or be hidden, as when the owner takes back a form they just added.
  * The last one may not, it may not be swapped for a new one either, and none may turn into another kind of section.

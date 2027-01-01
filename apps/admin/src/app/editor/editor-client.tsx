@@ -24,7 +24,7 @@ import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
+import { irreplaceableIds, requiredBlockIdsOf, toPuckData, typesOfBlocks } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { overtakenRefusals, pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
 import { sectionName } from '@/editor/section-catalog'
@@ -574,12 +574,14 @@ export function EditorClient({
 
   const baseTheme = useMemo(() => defaultBaseTheme(baseThemeId), [baseThemeId])
 
+  const requiredTypes = useMemo(() => typesOfBlocks(initialPage, requiredBlockIds), [initialPage, requiredBlockIds])
   const config = useMemo(
     () =>
       buildPuckConfig(FULL_BLOCK_REGISTRY, {
         locale: uiLocale,
         contentLocale: locale,
         requiredBlockIds,
+        requiredTypes,
         factValues,
         baseTheme,
         themeOverrides: overrides,
@@ -588,7 +590,7 @@ export function EditorClient({
         // the owner's choice of Dec 30, 2026: what is inserted publishes as it is
         sampleContent: true,
       }),
-    [uiLocale, locale, requiredBlockIds, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
+    [uiLocale, locale, requiredBlockIds, requiredTypes, factValues, baseTheme, overrides, depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
