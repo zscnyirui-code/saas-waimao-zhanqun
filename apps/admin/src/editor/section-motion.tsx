@@ -3,7 +3,7 @@
 // at once, a section that arrives on the page plays once, and nothing plays while someone types or drags. The players are
 // the renderer's own (motion-play.ts), so the canvas moves as the published page does.
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { type ChosenMotion, offeredMotions, resolveBlockMotion } from '@platform/renderer/motion-layer'
+import { type ChosenMotion, motionPresetForBlock, offeredMotions, resolveBlockMotion } from '@platform/renderer/motion-layer'
 import { playSectionMotion } from '@platform/renderer/motion-play'
 import { DEFAULT_SITE_MOTION, type SiteMotion } from '@platform/sitespec'
 import { createUsePuck, useGetPuck } from '@puckeditor/core'
@@ -86,6 +86,9 @@ export function SectionArrivals(): ReactElement {
   const here = useRef<HTMLSpanElement>(null)
   const seen = useRef<Set<string> | null>(null)
   const waiting = useRef<string[]>([])
+  /** An arrival that was about to play, and how many drags have begun */
+  const about = useRef(false)
+  const drags = useRef(0)
   const canEdit = editor?.canEdit === true
   const siteId = editor?.siteId
 
@@ -114,15 +117,23 @@ export function SectionArrivals(): ReactElement {
 
   useEffect(() => {
     if (dragging) {
+      drags.current += 1
+      // what a drag interrupted is not made up for after the drop; what arrives by the drag itself waits for it
+      if (about.current) waiting.current = []
+      about.current = false
       stopCanvas()
       return
     }
     const doc = here.current?.ownerDocument
     const fresh = waiting.current
     if (!doc || !canEdit || fresh.length === 0) return
+    about.current = true
     const timer = setTimeout(async () => {
       waiting.current = []
+      const before = drags.current
       const motion = await siteMotion(siteId)
+      if (drags.current !== before) return
+      about.current = false
       const arrived = sectionsOf(data.content).filter((section) => fresh.includes(String(section.props.id)))
       // what arrives inside another new section moves with it
       const outer = arrived.filter((section) => !arrived.some((other) => other !== section && sectionsOf(Object.values(other.props).flat()).includes(section)))
@@ -263,6 +274,10 @@ export function SectionMotion({
   // what buyers do not see carries nothing, also what stands inside a hidden section
   const carrier = offered.includes('page-transition') ? sectionsOf(content, true).find((section) => section.props._motion === 'page-transition') : undefined
 
+  // a line that scrolls and a picture that drifts do not wait to be scrolled to
+  const moves = current === 'site' ? motionPresetForBlock(type, look) : current
+  const arrives = moves !== null && moves !== 'marquee' && moves !== 'parallax'
+
   const play = (): void => {
     const doc = box.current?.ownerDocument
     if (!doc) return
@@ -270,7 +285,8 @@ export function SectionMotion({
     setTimeout(async () => {
       const now = getPuck().getItemById(id) as AnyBlock | undefined
       const at = await (loading.current ?? siteMotion(siteId))
-      if (now) playSections(doc, [now], at, site)
+      // a drag may have begun in the wait: nothing moves under it
+      if (now && !getPuck().appState.ui.isDragging) playSections(doc, [now], at, site)
     }, DRAWN_MS / 2)
   }
 
@@ -310,6 +326,11 @@ export function SectionMotion({
       {carrier && String(carrier.props.id) !== id ? (
         <p data-motion-taken="" className="text-ink-muted">
           {copy.taken.replace('{name}', sectionName(carrier.type, uiLocale))}
+        </p>
+      ) : null}
+      {motion.enabled && current !== 'none' && arrives ? (
+        <p data-motion-when="" className="text-ink-muted">
+          {copy.when}
         </p>
       ) : null}
       {!motion.enabled ? (
