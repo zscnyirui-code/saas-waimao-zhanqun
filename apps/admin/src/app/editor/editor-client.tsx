@@ -7,14 +7,13 @@ import { FixPlaceLink, type PublishNoticeView } from '@/components/publish-notic
 import '@puckeditor/core/no-external.css'
 import type { PageData, ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
-import { Ellipsis } from 'lucide-react'
+import { Eye, Save } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { z } from 'zod'
 import { EditorBlockPropsWorkbench, type EditorBlockSchema, type EditorFactLedgerEntry, type LocalizedBlockPropsMap } from '@/components/editor'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/components/ui/toast-viewport'
 import { useUnsavedLeaveGuard } from '@/components/ui/use-unsaved-leave-guard'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
@@ -1371,28 +1370,29 @@ export function EditorClient({
         : undefined
 
   const publishFrom = (d: Data) => (publishGuard ? setConfirmPublish(d) : void doPublish(d))
-  // the header of the full editor on a phone: one row, so Save draft and Preview are in a menu
+  // the header of the full editor on a phone: one row. Save draft stays a button with its word (an icon where there is no
+  // room for it), Preview is an icon with its name. A word that is not drawn has size 0: it is read out and takes no place
   const phoneActions = (d: Data) => (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="icon" aria-label={windowCopy.moreActions}>
-            <Ellipsis aria-hidden="true" focusable="false" size={20} />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" data-editor-portal="">
-          {persisted ? (
-            <DropdownMenuItem disabled={busy || isReadOnly} onSelect={() => void doSave()}>
-              {t('saveDraft')}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem disabled={busy} onSelect={() => void doPreview()}>
-            {t('preview')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {persisted ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-w-11 px-3 max-[379.98px]:gap-0 max-[379.98px]:px-0"
+          disabled={busy || isReadOnly}
+          onClick={() => void doSave()}
+        >
+          <Save aria-hidden="true" focusable="false" size={20} className="min-[380px]:hidden" />
+          <span className="max-[379.98px]:text-[0px]">{t('saveDraft')}</span>
+        </Button>
+      ) : null}
+      <Button type="button" variant="outline" size="icon" className="gap-0" title={t('preview')} disabled={busy} onClick={() => void doPreview()}>
+        <Eye aria-hidden="true" focusable="false" size={20} />
+        <span className="text-[0px]">{t('preview')}</span>
+      </Button>
       <Button
         type="button"
+        className="px-3"
         disabled={busy || isReadOnly || !canPublish}
         aria-describedby={canEdit && !canPublish ? 'editor-publish-who' : undefined}
         onClick={() => publishFrom(d)}

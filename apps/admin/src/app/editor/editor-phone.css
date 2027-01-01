@@ -11,35 +11,14 @@
   }
 }
 
-/* Below 638px Puck gives its header a row of height 0 while a panel is open, and hides Undo, Redo and our buttons in a
-   menu of its own. The header keeps its row and they stand in it. */
-@media (max-width: 637.98px) {
-  /* the repeated [class] outweighs Puck's rules for the open and the enlarged panel, whatever the order of the sheets */
-  [data-editor-full] [class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
-    grid-template-rows: min-content auto 30% 0 var(--puck-pluginbar-width);
-  }
-
-  [data-editor-full] [class*="_PuckLayout--isExpanded_"][class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
-    grid-template-rows: min-content auto 55% 0 var(--puck-pluginbar-width);
-  }
-
-  [data-editor-full]
-    [class*="_PuckLayout--mobilePanelHeightMinContent_"][class*="_PuckLayout--leftSideBarVisible_"]
-    [class*="_PuckLayout-inner_"][class][class] {
-    grid-template-rows: min-content auto min-content 0 var(--puck-pluginbar-width);
-  }
-
+/* The one row of a phone (the same number as in full-header.tsx). Below 638px Puck hides Undo, Redo and our buttons in a
+   menu of its own; up to about 700px its wide header cuts Publish off. */
+@media (max-width: 699.98px) {
   [data-editor-full] [class*="_PuckHeader-inner_"] {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     padding: 8px max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px));
-  }
-
-  /* the sidebar switches are hidden by Puck at this width, and so is the chevron that opened its menu */
-  [data-editor-full] [class*="_PuckHeader-toggle_"],
-  [data-editor-full] [class*="_PuckHeader-menuButton_"] {
-    display: none;
   }
 
   /* read out, not drawn: the row is for the buttons */
@@ -69,11 +48,63 @@
 
   [data-editor-full] [class*="_MenuBar-inner_"] {
     justify-content: space-between;
-    gap: 8px;
+    gap: 4px;
   }
 
   [data-editor-full] [class*="_MenuBar-history_"] {
     gap: 4px;
+  }
+
+  [data-editor-full] [class*="_MenuBar-inner_"] > div:last-child {
+    gap: 4px;
+  }
+}
+
+/* Below 638px Puck also gives its header a row of height 0 while a panel is open. The header keeps its row. */
+@media (max-width: 637.98px) {
+  /* the repeated [class] outweighs Puck's rules for the open and the enlarged panel, whatever the order of the sheets */
+  [data-editor-full] [class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
+    grid-template-rows: min-content auto 30% 0 var(--puck-pluginbar-width);
+  }
+
+  [data-editor-full] [class*="_PuckLayout--isExpanded_"][class*="_PuckLayout--leftSideBarVisible_"] [class*="_PuckLayout-inner_"][class][class] {
+    grid-template-rows: min-content auto 55% 0 var(--puck-pluginbar-width);
+  }
+
+  [data-editor-full]
+    [class*="_PuckLayout--mobilePanelHeightMinContent_"][class*="_PuckLayout--leftSideBarVisible_"]
+    [class*="_PuckLayout-inner_"][class][class] {
+    grid-template-rows: min-content auto min-content 0 var(--puck-pluginbar-width);
+  }
+
+  /* the sidebar switches are hidden by Puck at this width, and so is the chevron that opened its menu */
+  [data-editor-full] [class*="_PuckHeader-toggle_"],
+  [data-editor-full] [class*="_PuckHeader-menuButton_"] {
+    display: none;
+  }
+
+  /* every tab of the bar at the foot is in sight with its whole word, beside the button that enlarges the panel: each takes
+     what its word needs and a share of what is left */
+  [data-editor-full] [class*="_Nav-list_"] {
+    flex: 1;
+    min-width: 0;
+    gap: 0;
+  }
+
+  [data-editor-full] [class*="_Nav-list_"] > li {
+    flex: 1 1 auto;
+    padding-inline: 0;
+  }
+
+  [data-editor-full] [class*="_NavItem-link_"] {
+    width: auto;
+    min-width: 44px;
+    padding-inline: 0;
+    font-size: 11px;
+  }
+
+  [data-editor-full] [class*="_Nav-mobileActions_"] {
+    padding-inline: 0;
   }
 
   /* clear of the home indicator */
