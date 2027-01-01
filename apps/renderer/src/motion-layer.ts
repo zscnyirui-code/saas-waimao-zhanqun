@@ -289,15 +289,34 @@ export const MOTION_ROW_LIST = ROW_CLASSES.join(', ')
  * Added to the stylesheet of a site on which a section chose: that section is moved by the motion script, not by the rules
  * above. Nothing here hides anything, so without the script it stands still in full view.
  */
+/** The page's first section comes in by the stylesheet, with the first paint: the script would come after it was seen. */
+const FIRST = '[data-motion-first][data-motion-chosen]'
+const LINE = '[data-motion-chosen][data-motion-preset="marquee"]'
+/** A line that was told to move otherwise, or not at all, stands: of a section's own choice, or of a kind that runs by itself */
+const STOPPED = ':is([data-motion-chosen], .block-announcement, .showcase-logo-marquee)[data-motion-preset]:not([data-motion-preset="marquee"])'
+const COMES_IN = 'var(--motion-duration-reveal) var(--motion-ease-enter) backwards'
 export const MOTION_CHOSEN_CSS: readonly string[] = [
   `[data-motion-chosen][data-motion-chosen]:not([data-motion-preset="marquee"]), [data-motion-chosen][data-motion-chosen] > *, [data-motion-chosen][data-motion-chosen] :is(h2, ${ROWS} > *, img) { animation: none; }`,
+  `${FIRST}:is([data-motion-preset="fade-up"], [data-motion-preset="page-transition"]) { animation: motion-fade-up ${COMES_IN}; }`,
+  `${FIRST}[data-motion-preset="reveal-mask"] { animation: motion-reveal-mask var(--motion-duration-reveal) ease-in-out backwards; }`,
+  `${FIRST}:is([data-motion-preset="stagger"], [data-motion-preset="hover-lift"], [data-motion-preset="count-up"]) :is(h2, ${ROWS} > *) { animation: motion-fade-up ${COMES_IN}; animation-delay: calc(var(--motion-turn, 0) * var(--motion-stagger-step)); }`,
   `[data-motion-chosen][data-motion-preset="hover-lift"] .card:hover { transform: translateY(calc(var(--motion-lift) * -2)); }`,
-  `[data-motion-preset]:not([data-motion-preset="marquee"]) .marquee-controls { display: none; }`,
-  // a line that was told to move otherwise, or not at all, stands, with all of it in view
-  `[data-motion-preset]:not([data-motion-preset="marquee"]) .marquee-track { animation: none; flex-wrap: wrap; width: auto; }`,
-  `.motion-line { min-inline-size: 0; overflow: hidden; }`,
-  `.motion-line > .marquee-track { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 1.5rem; margin: 0; }`,
-  `.motion-line > .marquee-track > * { flex: none; min-inline-size: 12rem; }`,
+  `${STOPPED} .marquee-controls { display: none; }`,
+  `${STOPPED} .marquee-track { animation: none; flex-wrap: wrap; width: auto; }`,
+  // A row that becomes a line has its shape, and the room for its button, before the script comes: nothing jumps then.
+  // Without scripting there is no line, and the row is drawn as ever.
+  `@media screen and (scripting: enabled) {
+    ${LINE} ${ROWS} { display: flex !important; flex-wrap: nowrap !important; align-items: stretch; gap: 1.5rem; overflow-x: auto; scrollbar-width: none; margin-block: 0 3.5rem !important; }
+    ${LINE} ${ROWS}:not(.container) { max-inline-size: none !important; }
+    ${LINE} ${ROWS} > * { flex: none; min-inline-size: 12rem; max-inline-size: 18rem; }
+  }`,
+  `.motion-box, .motion-line { min-inline-size: 0; }`,
+  `.motion-line { --marquee-gap: 1.5rem; overflow: hidden; }`,
+  `${LINE} .motion-line > .marquee-track { display: flex !important; flex-wrap: nowrap !important; align-items: stretch; gap: var(--marquee-gap); overflow: visible; max-inline-size: none !important; margin: 0 !important; }`,
+  `${LINE} .motion-line > .marquee-track.container { padding-inline: 0; }`,
+  `.motion-line > .marquee-track > * { flex: none; min-inline-size: 12rem; max-inline-size: 18rem; }`,
+  `.motion-box > .marquee-controls { position: static; display: flex; justify-content: flex-end; align-items: center; block-size: 3rem; margin: 0.5rem 0 0; padding-block: 0; }`,
+  `.motion-box > .marquee-controls > button { margin: 0; }`,
   `[dir="rtl"] .motion-line > .marquee-track { animation-name: motion-marquee-loop-rtl; }`,
   `.motion-frame { display: block; overflow: hidden; overflow: clip; }`,
 ]
@@ -496,6 +515,8 @@ export interface MotionPageState {
   /** The published page: a section that chose its motion is told apart, for the motion script to play it */
   mark?: boolean
   chosen?: boolean
+  /** A section has been drawn: no later one is the first of the page */
+  begun?: boolean
   carried?: boolean
   still?: boolean
 }
@@ -532,11 +553,22 @@ export interface MotionStep {
   readonly rise?: boolean
 }
 
+/** As many turns as parts take one after another; the ones after them come with the last */
+export const MOTION_TURNS = 8
+
+/** Which turn a part takes. A card that rises after coming in waits for its own arrival, which the heading put one later. */
+export const motionTurn = (index: number, rise?: boolean): number => Math.min(index + (rise ? 1 : 0), MOTION_TURNS - 1)
+
+/** How far a picture travels each way, as a share of its height; it is drawn larger by twice that, so no edge shows */
+export const parallaxShare = (motion: SiteMotion): number => Math.min(0.095, Math.max(0.06, motionValues(motion).parallax / 400))
+
 /** The movements of a chosen motion, the same in the editor and on the published page. Marquee and parallax have their own. */
 export function chosenMotionSteps(preset: MotionPresetId, motion: SiteMotion = DEFAULT_SITE_MOTION): MotionStep[] {
   const v = motionValues(motion)
   const far = Math.max(v.distance * 2, 32)
-  const apart = Math.max(v.step * 2, 120)
+  // a long section is there soon: parts come in briskly, and eight turns at most, the last of them early enough
+  const quick = Math.min(v.reveal, 900)
+  const apart = Math.min(Math.max(v.step * 2, 120), Math.floor(Math.min(850, 1600 - quick) / (MOTION_TURNS - 1)))
   const seen = { opacity: '1', transform: 'none' }
   const rising = [{ opacity: '0', transform: `translateY(${far}px)` }, seen]
   const move = (of: MotionStep['of'], frames: Keyframe[], step = 0, duration = v.reveal): MotionStep => ({
@@ -545,14 +577,14 @@ export function chosenMotionSteps(preset: MotionPresetId, motion: SiteMotion = D
   switch (preset) {
     case 'stagger':
     case 'count-up':
-      return [move('parts', rising, apart)]
+      return [move('parts', rising, apart, quick)]
     case 'hover-lift':
       return [
-        move('parts', rising, apart),
+        move('parts', rising, apart, quick),
         {
           ...{ of: 'cards', frames: [{ transform: 'none' }, { transform: `translateY(${-v.lift * 2}px)` }], rise: true },
           // a short bob, each card as soon as it has arrived, so that the whole wave is over soon
-          ...{ duration: 250, delay: v.reveal + apart, step: apart, easing: v.ease },
+          ...{ duration: 250, delay: quick, step: apart, easing: v.ease },
         },
       ]
     case 'reveal-mask':
@@ -561,7 +593,7 @@ export function chosenMotionSteps(preset: MotionPresetId, motion: SiteMotion = D
           'root',
           MOTION_KEYFRAMES['motion-reveal-mask'].map((frame) => ({ ...frame })),
           0,
-          Math.max(v.reveal * 1.5, 800),
+          Math.min(1500, Math.max(v.reveal * 1.5, 800)),
         ),
       ]
     case 'page-transition':
@@ -575,11 +607,11 @@ export function chosenMotionSteps(preset: MotionPresetId, motion: SiteMotion = D
 }
 
 /** 将 data-motion-preset 注入区块根标签（id 与 class 原样保留） */
-export function annotateBlockMotionHtml(html: string, preset: ChosenMotion | null, chosen = false): string {
+export function annotateBlockMotionHtml(html: string, preset: ChosenMotion | null, chosen = false, first = false): string {
   if (!preset || !html.startsWith('<')) return html
   const closeIdx = html.indexOf('>')
   if (closeIdx < 0 || html.slice(0, closeIdx).includes('data-motion-preset=')) return html
-  return `${html.slice(0, closeIdx)} data-motion-preset="${preset}"${chosen ? ' data-motion-chosen' : ''}${html.slice(closeIdx)}`
+  return `${html.slice(0, closeIdx)} data-motion-preset="${preset}"${chosen ? ' data-motion-chosen' : ''}${chosen && first ? ' data-motion-first' : ''}${html.slice(closeIdx)}`
 }
 
 /** 轮播/跑马灯暂停播放控制的三语文案（en / zh-CN / zh-TW） */
@@ -618,8 +650,15 @@ function chosenPlayer(motion: SiteMotion): string[] {
   const steps = Object.fromEntries(
     (['fade-up', 'stagger', 'count-up', 'reveal-mask', 'page-transition', 'hover-lift'] as const).map((id) => [id, chosenMotionSteps(id, motion)]),
   )
-  const far = motionValues(motion).parallax
+  const share = parallaxShare(motion)
   return [
+    // what the buyer has in front of them when the script arrives has been seen: it is not taken away to come in again
+    '  function seenAlready(entry) {',
+    '    var box = entry.boundingClientRect;',
+    '    return entry.isIntersecting || (box.top < innerHeight && box.bottom > 0);',
+    '  }',
+    // less motion asked for while the page is open
+    '  var calm = false;',
     '  if (!reducedMotion && "IntersectionObserver" in window && typeof Element.prototype.animate === "function") (function () {',
     `    var STEPS = ${JSON.stringify(steps)};`,
     '    var running = [];',
@@ -628,66 +667,78 @@ function chosenPlayer(motion: SiteMotion): string[] {
     `        var list = step.of === "root" ? [sec] : sec.querySelectorAll(step.of === "cards" ? ".card" : ${JSON.stringify(MOTION_PART_LIST)});`,
     '        if (!list.length && step.of === "parts") list = [sec];',
     '        Array.prototype.forEach.call(list, function (el, i) {',
-    '          var timing = { duration: step.duration, delay: step.delay + Math.min(i, 7) * step.step, easing: step.easing, fill: "backwards" };',
+    `          var turn = Math.min(i + (step.rise ? 1 : 0), ${MOTION_TURNS - 1});`,
+    '          var timing = { duration: step.duration, delay: step.delay + turn * step.step, easing: step.easing, fill: "backwards" };',
     '          if (step.rise) { timing.iterations = 2; timing.direction = "alternate"; timing.fill = "none"; }',
     '          running.push(el.animate(step.frames, timing));',
     '        });',
     '      });',
     '    }',
+    '    var opened = false;',
     '    var seen = new IntersectionObserver(function (entries) {',
+    '      var first = !opened;',
+    '      opened = true;',
     '      entries.forEach(function (entry) {',
-    '        if (!entry.isIntersecting) return;',
+    '        var had = first && seenAlready(entry);',
+    '        if (!had && !entry.isIntersecting) return;',
     '        seen.unobserve(entry.target);',
-    '        play(entry.target);',
+    '        if (!had) play(entry.target);',
     '      });',
     '    }, { rootMargin: "0px 0px -5% 0px" });',
     '    var pictures = [];',
+    '    var lines = [];',
     '    document.querySelectorAll("[data-motion-chosen]").forEach(function (sec) {',
     '      var preset = sec.getAttribute("data-motion-preset");',
     '      if (preset === "parallax") {',
     '        sec.querySelectorAll("img").forEach(function (img) {',
-    '          var frame = img.parentElement;',
-    '          if (frame.tagName === "PICTURE") { img = frame; frame = frame.parentElement; }',
+    '          var whole = img.parentElement.tagName === "PICTURE" ? img.parentElement : img;',
+    '          var frame = whole.parentElement;',
     // a frame of its own where something stands beside the picture, so that it cannot move over it
     '          if (frame.children.length > 1) {',
     '            frame = document.createElement("span");',
     '            frame.className = "motion-frame";',
-    '            img.parentNode.insertBefore(frame, img);',
-    '            frame.appendChild(img);',
+    '            whole.parentNode.insertBefore(frame, whole);',
+    '            frame.appendChild(whole);',
     '          } else frame.style.overflow = "clip";',
-    '          pictures.push(img);',
+    '          pictures.push({ img: img, frame: frame });',
     '        });',
     '      } else if (preset === "marquee") {',
-    `        var row = sec.querySelector("[data-marquee-root]") ? null : sec.matches(${JSON.stringify(MOTION_ROW_LIST)}) ? sec : sec.querySelector(${JSON.stringify(MOTION_ROW_LIST)});`,
-    '        if (!row || sec.matches(".block-announcement") || row === sec) return;',
+    `        var row = sec.querySelector("[data-marquee-root]") ? null : sec.querySelector(${JSON.stringify(MOTION_ROW_LIST)});`,
+    '        if (!row || sec.matches(".block-announcement")) return;',
+    // the box takes the place of the row in the page; the line in it is what pauses under the pointer, so the button is beside it
+    '        var box = document.createElement("div");',
+    '        box.className = row.classList.contains("container") ? "motion-box container" : "motion-box";',
     '        var line = document.createElement("div");',
     '        line.className = "motion-line";',
     '        line.setAttribute("data-marquee-root", "true");',
-    // the page below must not jump when rows become one line
-    '        line.style.minBlockSize = row.offsetHeight + "px";',
-    '        row.parentNode.insertBefore(line, row);',
+    '        row.parentNode.insertBefore(box, row);',
+    '        box.appendChild(line);',
     '        line.appendChild(row);',
     '        row.classList.add("marquee-track");',
     '        var controls = document.createElement("div");',
     '        controls.className = "marquee-controls";',
-    '        line.appendChild(controls);',
+    '        box.appendChild(controls);',
     '        var button = document.createElement("button");',
     '        button.type = "button";',
     '        button.className = "btn btn-secondary marquee-toggle";',
     '        button.setAttribute("data-marquee-toggle", "true");',
     '        controls.appendChild(button);',
-    '      } else seen.observe(sec);',
+    '        lines.push({ sec: sec, box: box, row: row });',
+    // the first section of the page has come in already, by the stylesheet
+    '      } else if (!sec.hasAttribute("data-motion-first")) seen.observe(sec);',
     '    });',
     // a picture drifts inside its frame as the page goes by, grown by as much as it travels so that no edge shows
     '    var waiting = false;',
     '    function drift() {',
     '      waiting = false;',
-    '      pictures.forEach(function (img) {',
-    '        var box = img.parentElement.getBoundingClientRect();',
-    '        if (!box.height || box.bottom < 0 || box.top > innerHeight) return;',
+    '      if (calm) return;',
+    '      pictures.forEach(function (picture) {',
+    '        var box = picture.frame.getBoundingClientRect();',
+    '        var height = picture.img.offsetHeight;',
+    '        if (!height || box.bottom < 0 || box.top > innerHeight) return;',
     '        var at = Math.min(1, Math.max(0, (innerHeight - box.top) / (innerHeight + box.height)));',
-    `        img.style.translate = "0 " + ((at - 0.5) * ${far * 2}).toFixed(1) + "px";`,
-    `        img.style.scale = String(1 + ${far * 2} / box.height);`,
+    `        picture.img.style.translate = "0 " + ((at - 0.5) * 2 * ${share} * height).toFixed(1) + "px";`,
+    `        picture.img.style.scale = "${(1 + 2 * share).toFixed(3)}";`,
     '      });',
     '    }',
     '    if (pictures.length) {',
@@ -697,7 +748,31 @@ function chosenPlayer(motion: SiteMotion): string[] {
     '      drift();',
     '    }',
     // paper does not scroll, so nothing may wait for it
-    '    addEventListener("beforeprint", function () { running.splice(0).forEach(function (a) { a.cancel(); }); });',
+    '    function finish() { running.splice(0).forEach(function (a) { a.cancel(); }); }',
+    '    addEventListener("beforeprint", finish);',
+    // For good, until the page is loaded again: everything ends where it belongs, and nothing starts after it
+    '    function rest() {',
+    '      if (calm) return;',
+    '      calm = true;',
+    '      seen.disconnect();',
+    '      if (countIo) countIo.disconnect();',
+    '      finish();',
+    // or it would start again when more motion is allowed
+    '      document.querySelectorAll("[data-motion-first]").forEach(function (sec) { sec.removeAttribute("data-motion-first"); });',
+    '      pictures.forEach(function (picture) { picture.img.style.translate = ""; picture.img.style.scale = ""; });',
+    '      document.querySelectorAll("[data-copy]").forEach(function (node) { node.remove(); });',
+    '      lines.forEach(function (line) {',
+    '        line.box.parentNode.insertBefore(line.row, line.box);',
+    '        line.box.remove();',
+    '        line.row.classList.remove("marquee-track");',
+    '        line.row.style.animationDuration = "";',
+    '        line.sec.removeAttribute("data-motion-chosen");',
+    '      });',
+    '    }',
+    '    var less = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");',
+    '    var heard = function (event) { if (event.matches) rest(); };',
+    '    if (less && less.addEventListener) less.addEventListener("change", heard);',
+    '    else if (less && less.addListener) less.addListener(heard);',
     '  })();',
   ]
 }
@@ -789,8 +864,16 @@ export function buildDeferredMotionJs(chosen?: SiteMotion): string {
     '        });',
     '        document.querySelectorAll("[data-motion-preset]").forEach(function (el) { revealIo.observe(el); });',
     '      }',
+    ...(chosen ? ['      var counting = false;'] : []),
     '      var countIo = new IntersectionObserver(function (entries) {',
+    ...(chosen ? ['        var first = !counting;', '        counting = true;'] : []),
     '        entries.forEach(function (entry) {',
+    ...(chosen
+      ? [
+          '          if (first && entry.target.hasAttribute("data-motion-chosen") && seenAlready(entry)) return countIo.unobserve(entry.target);',
+          '          if (entry.target.hasAttribute("data-motion-first")) return countIo.unobserve(entry.target);',
+        ]
+      : []),
     '          if (!entry.isIntersecting) return;',
     '          var el = entry.target;',
     '          countIo.unobserve(el);',
@@ -807,7 +890,7 @@ export function buildDeferredMotionJs(chosen?: SiteMotion): string {
     '            var start = performance.now();',
     '            var dur = pace("count", 1200);',
     '            function step(now) {',
-    '              var p = Math.min(1, (now - start) / dur);',
+    chosen ? '              var p = calm ? 1 : Math.min(1, (now - start) / dur);' : '              var p = Math.min(1, (now - start) / dur);',
     '              var eased = 1 - Math.pow(1 - p, 3);',
     '              var cur = target * eased;',
     '              dd.textContent = p >= 1 ? raw : m[1] + cur.toFixed(decimals) + m[3];',

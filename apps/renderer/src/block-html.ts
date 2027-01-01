@@ -10,7 +10,7 @@ import { certificateAttr, certificateBlockAttr } from './certificate-marks.ts'
 import { exampleDrawing, exampleProductPicture, exampleWord, pictureRow, starterCc0ById, starterCc0Label } from './example-content.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import { limitInquiryFields } from './inquiry-field-limits.ts'
-import { annotateBlockMotionHtml, MOTION_CONTAINERS, type MotionPageState, resolveBlockMotion } from './motion-layer.ts'
+import { annotateBlockMotionHtml, canChooseMotion, MOTION_CONTAINERS, type MotionPageState, resolveBlockMotion } from './motion-layer.ts'
 import { renderRound2OrExtendedBlock, type SiteMenuItem } from './round2-blocks-render.ts'
 import type { CompileInquiryFormFieldConfig, CompileInquiryFormSettings, RenderAssetMeta } from './types.ts'
 
@@ -825,7 +825,10 @@ export function renderBlockList(blocks: readonly unknown[], ctx: BlockRenderCont
     const { preset, chosen } = resolveBlockMotion(blk.type, resolveVariant(blk.type, props, ctx), props, page)
     const marked = chosen && page.mark === true
     if (marked) page.chosen = true
-    return [{ html: annotateBlockMotionHtml(html, preset, marked), devices: props._devices }]
+    // the page's first section: what holds others is not one, what it holds is drawn before it and may be
+    const first = !page.begun && canChooseMotion(blk.type) && !MOTION_CONTAINERS.has(blk.type)
+    if (first) page.begun = true
+    return [{ html: annotateBlockMotionHtml(html, preset, marked, first), devices: props._devices }]
   })
   return applyBlockDevices(shown).join('\n')
 }
