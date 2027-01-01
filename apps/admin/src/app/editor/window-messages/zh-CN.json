@@ -74,5 +74,6 @@
   "tooLongMore": "另有 {count} 处文字太长。",
   "tooLongMoreOne": "另有 1 处文字太长。",
   "tooLongGo": "去修改",
+  "factHeld": "「{section}」的{field}是已确认事实，不能在这里改动、挪动或复制。请撤销这处改动；事实本身请到事实账本里修改。",
   "tooLongPage": "页面设置"
 }

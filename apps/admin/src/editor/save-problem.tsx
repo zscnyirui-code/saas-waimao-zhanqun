@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { type PropPath, tooLongTexts, valueAt, withValueAt } from './inline-edit.ts'
 import { LimitedField } from './limited-field.tsx'
 import { propLabel, rootLimit } from './puck-config.ts'
+import { readFactRefusal } from './puck-data.ts'
 import { findBlockById, walkAll } from './tree.ts'
 
 type Locale = 'zh-CN' | 'en'
@@ -74,6 +75,14 @@ const fieldName = (path: PropPath, locale: Locale): string => path.map((key) => 
 const sectionOf = (long: LongText, locale: Locale, sectionName: (type: string) => string): string =>
   long.blockId === null ? (locale === 'en' ? en : zhCN).tooLongPage : sectionName(long.type)
 
+/** What a refusal for a confirmed fact says to the merchant; any other issue stays as it is */
+export function factSentence(issue: string, data: unknown, locale: Locale, sectionName: (type: string) => string): string {
+  const found = readFactRefusal(issue)
+  const type = found && findBlockById(data as PageData, found.blockId)?.type
+  if (!found || !type) return issue
+  return (locale === 'en' ? en : zhCN).factHeld.replace('{section}', () => sectionName(type)).replace('{field}', () => propLabel(found.field, locale))
+}
+
 /** The field of a text by section and name */
 export const textLabel = (long: LongText, locale: Locale, sectionName: (type: string) => string): string =>
   `${sectionOf(long, locale, sectionName)}: ${fieldName(long.path, locale)}`
@@ -100,7 +109,7 @@ export function SaveProblem({
 }: {
   words: string
   locale: Locale
-  onGo: () => void
+  onGo?: () => void
   edit?: { to: LongText; value: string; sectionName: (type: string) => string; onChange: (text: string) => void; onHold: (held: boolean) => void }
 }): ReactElement {
   return (
@@ -124,11 +133,11 @@ export function SaveProblem({
             box={{ rows: 4, 'aria-label': textLabel(edit.to, locale, edit.sectionName), onFocus: () => edit.onHold(true), onBlur: () => edit.onHold(false) }}
           />
         </div>
-      ) : (
+      ) : onGo ? (
         <Button type="button" variant="outline" className="min-h-11 min-w-11" onClick={onGo}>
           {(locale === 'en' ? en : zhCN).tooLongGo}
         </Button>
-      )}
+      ) : null}
     </div>
   )
 }

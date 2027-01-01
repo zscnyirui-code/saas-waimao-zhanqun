@@ -24,10 +24,11 @@ import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { irreplaceableIds, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
+import { irreplaceableIds, readFactRefusal, requiredBlockIdsOf, toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { overtakenRefusals, pendingRefusals, type RefusedText, type RefusedTexts, refusedKey } from '@/editor/refused-text'
 import {
+  factSentence,
   findTooLong,
   type Jump,
   JumpContext,
@@ -313,12 +314,15 @@ export function EditorClient({
   const autosaveRef = useRef<AutosaveController<Data> | null>(null)
   // the texts that are too long for the page to be saved, as the last refused save had them
   const [tooLong, setTooLong] = useState<readonly LongText[] | null>(null)
+  // what the last refused save said about a confirmed fact: the easy editor has no other line for it
+  const [factHeld, setFactHeld] = useState<string | null>(null)
   const [jump, setJump] = useState<Jump | null>(null)
   // the text being put right in the message itself: it stays there while it is still typed at its limit
   const [inHand, setInHand] = useState<LongText | null>(null)
   // set on every render: the autosave keeps its first view of the language and of which editor is open
   const sayTooLong = useRef<(long: readonly LongText[]) => string>(() => '')
   const plainWords = useRef<string | null>(null)
+  const sayFact = useRef<(page: Data, issue: string) => string>((_page, issue) => issue)
   /**
    * What is said of a refused page, for every place that says so: when a text on it is too long, one plain sentence takes
    * the place of the schema's own words about texts. Whatever else was refused stays as it came.
@@ -326,8 +330,11 @@ export function EditorClient({
   const refusedFor = useCallback((page: Data, issues: readonly string[]): string[] => {
     const long = findTooLong(page, FULL_BLOCK_REGISTRY)
     setTooLong(long.length > 0 ? long : null)
-    plainWords.current = long.length > 0 ? sayTooLong.current(long) : null
-    return plainWords.current === null ? [...issues] : [plainWords.current, ...issues.filter((issue) => !/Too big: expected string/.test(issue))]
+    // a refusal for a confirmed fact is said in the merchant's words, once per field
+    const said = [...new Set(issues.map((issue) => sayFact.current(page, issue)))]
+    const fact = said.find((words) => !issues.includes(words)) ?? null
+    plainWords.current = long.length > 0 ? sayTooLong.current(long) : fact
+    return long.length > 0 && plainWords.current !== null ? [plainWords.current, ...said.filter((issue) => !/Too big: expected string/.test(issue))] : said
   }, [])
   /** A reason inside a sentence of its own, unless it already says by itself that the page is not saved */
   const inWords = (reason: string, wrap: (reason: string) => string): string =>
@@ -519,6 +526,7 @@ export function EditorClient({
           : saveDraftAction(persistedPageId, locale, baseVersion, payload))
         if (r.ok) {
           setTooLong(null)
+          setFactHeld(null)
           savedDataRef.current = payload
           setVersion(r.draftVersion)
           setManualConflict(null)
@@ -531,6 +539,8 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: false, conflict: true, currentVersion: r.currentVersion }
         }
+        const fact = r.issues.find((issue) => readFactRefusal(issue))
+        setFactHeld(fact ? sayFact.current(payload, fact) : null)
         return { ok: false, issues: refusedFor(payload, r.issues) }
       },
       onStateChange: (next) => setAutosaveState(next),
@@ -849,8 +859,9 @@ export function EditorClient({
     return true
   }
 
-  sayTooLong.current = (long) =>
-    tooLongSentence(long, uiLocale, (type) => (easy ? sectionName(type, uiLocale) : (FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type)))
+  const namedSection = (type: string): string => (easy ? sectionName(type, uiLocale) : (FULL_BLOCK_REGISTRY.get(type)?.label[uiLocale] ?? type))
+  sayTooLong.current = (long) => tooLongSentence(long, uiLocale, namedSection)
+  sayFact.current = (page, issue) => factSentence(issue, page, uiLocale, namedSection)
   // the editor for phones has no field for a section inside a section, an entry of a list or the page itself
   const phone = !easy && mode === 'simple'
   const first = phone && inHand && textNow(data, inHand).length >= counterFrom(inHand.max) ? inHand : tooLong?.[0]
@@ -872,6 +883,8 @@ export function EditorClient({
           }
         : {})}
     />
+  ) : easy && factHeld ? (
+    <SaveProblem words={factHeld} locale={uiLocale} />
   ) : null
 
   const doPublish = async (d: Data, draftVersion = version): Promise<void> => {
@@ -1029,6 +1042,7 @@ export function EditorClient({
     const r = await saveDraftAction(pageId, locale, base, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     if (r.ok) {
       setTooLong(null)
+      setFactHeld(null)
       savedDataRef.current = d
       setVersion(r.draftVersion)
       setCleanEdit((prev) => Math.max(prev, editAtStart))

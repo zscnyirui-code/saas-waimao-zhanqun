@@ -124,14 +124,115 @@ export interface FactBinding {
   factId: string
 }
 
+// A list of entries (`items`, `rows`, …) may be edited around its confirmed facts. Entry = an item of the list; field = a key of
+// the entry. A field with a fact anywhere inside belongs to the fact as a whole. Entries have no id, so the rule asks nothing
+// about which entry became which, and no order matters:
+//  1. An entry's facts (which fields, with which content) are its signature. Every signature with a fact on the new list must
+//     have been on the old one, at least as often: entries may only go, no fact may change, move, appear or be copied.
+//  2. Every other distinctive text (words, ids, addresses; not choices such as the icon) is counted per signature, "no fact"
+//     included. No text may become rarer beside one signature and at the same time more frequent beside another: that is an
+//     entry that lost its fact but kept its words, or a fact handed to other words. Both checks are one pass over the entries.
+type Entry = Record<string, unknown>
+const isEntryList = (value: unknown): value is Entry[] =>
+  Array.isArray(value) && value.every((one) => one !== null && typeof one === 'object' && !Array.isArray(one) && !Object.hasOwn(one, '$fact'))
+const holdsFact = (value: unknown): boolean =>
+  value !== null && typeof value === 'object' && (Object.hasOwn(value, '$fact') || Object.values(value).some(holdsFact))
+/** The same text whatever the order of the keys, which the database does not keep */
+const canonical = (value: unknown): string =>
+  value !== null && typeof value === 'object'
+    ? Array.isArray(value)
+      ? `[${value.map(canonical).join(',')}]`
+      : `{${Object.keys(value)
+          .sort()
+          .map((key) => `${JSON.stringify(key)}:${canonical((value as Entry)[key])}`)
+          .join(',')}}`
+    : JSON.stringify(value ?? null)
+const factFieldsOf = (entry: Entry): string[] => Object.keys(entry).filter((key) => holdsFact(entry[key]))
+const signatureOf = (entry: Entry): string => {
+  const fields = factFieldsOf(entry)
+  return fields.length === 0 ? '' : canonical(Object.fromEntries(fields.map((key) => [key, entry[key]])))
+}
+/** Keys whose value is a choice that many entries share, not something of this entry */
+const CHOICES = new Set(['$fact', 'icon', 'kind', 'type'])
+/** Spaces, capitals and punctuation do not make a text another one */
+function marksOf(value: unknown, out: Set<string> = new Set()): Set<string> {
+  if (typeof value === 'string') {
+    const mark = value
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
+    if (mark !== '') out.add(mark)
+  } else if (value !== null && typeof value === 'object') {
+    for (const [key, inner] of Object.entries(value)) if (!CHOICES.has(key)) marksOf(inner, out)
+  }
+  return out
+}
+type Counts = Map<string, number>
+const add = (counts: Counts, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+function marksBySignature(list: readonly Entry[]): Map<string, Counts> {
+  const out = new Map<string, Counts>()
+  for (const entry of list) {
+    const signature = signatureOf(entry)
+    for (const mark of marksOf(entry)) {
+      const counts: Counts = out.get(mark) ?? new Map()
+      add(counts, signature)
+      out.set(mark, counts)
+    }
+  }
+  return out
+}
+
+/** The field of a fact that the new list does not keep as it was, or null when every fact is where it belongs */
+function brokenFactField(was: readonly Entry[], now: readonly Entry[]): string | null {
+  const left: Counts = new Map()
+  for (const entry of was) add(left, signatureOf(entry))
+  const fieldOfSignature = new Map([...was, ...now].map((entry) => [signatureOf(entry), factFieldsOf(entry)[0]]))
+  for (const entry of now) {
+    const signature = signatureOf(entry)
+    if (signature === '') continue
+    const count = left.get(signature) ?? 0
+    // name the field of a fact that is missing now, which is what the merchant has to put back
+    if (count === 0) {
+      const kept = new Set(now.map(signatureOf))
+      const gone = was.find((one) => signatureOf(one) !== '' && !kept.has(signatureOf(one)))
+      return (gone ? factFieldsOf(gone)[0] : factFieldsOf(entry)[0]) as string
+    }
+    left.set(signature, count - 1)
+  }
+  const before = marksBySignature(was)
+  for (const [mark, after] of marksBySignature(now)) {
+    const old: Counts = before.get(mark) ?? new Map()
+    const rarer = [...old].filter(([signature, count]) => (after.get(signature) ?? 0) < count).map(([signature]) => signature)
+    const grown = [...after].filter(([signature, count]) => (old.get(signature) ?? 0) < count).map(([signature]) => signature)
+    if (rarer.length === 0 || grown.length === 0) continue
+    const field = [...rarer, ...grown].map((signature) => fieldOfSignature.get(signature)).find(Boolean)
+    if (field) return field
+  }
+  return null
+}
+
+const REFUSAL = /^fact binding changed: block (.+?) property (\S+) must stay bound to fact \S+(?: \(field (\S+)\))?$/
+
+/** Which section and which field a refusal of `assertFactBindingsUnchanged` is about; null for any other issue */
+export function readFactRefusal(issue: string): { blockId: string; field: string } | null {
+  const found = REFUSAL.exec(issue)
+  return found ? { blockId: found[1] as string, field: found[3] ?? (found[2] as string) } : null
+}
+
 export function assertFactBindingsUnchanged(before: PageData, after: PageData, bindings: readonly FactBinding[]): void {
   for (const b of bindings) {
     const was = findBlockById(before, b.blockId)
     const now = findBlockById(after, b.blockId)
     if (!was || !now) continue
-    if (!deepEqual(was.props[b.propKey], now.props[b.propKey])) {
-      throw new AppError('validation_failed', `fact binding changed: block ${b.blockId} property ${b.propKey} must stay bound to fact ${b.factId}`)
-    }
+    const [old, next] = [was.props[b.propKey], now.props[b.propKey]]
+    if (deepEqual(old, next)) continue
+    const entries = isEntryList(old) && isEntryList(next)
+    const field = entries ? brokenFactField(old, next) : null
+    if (entries && field === null) continue
+    throw new AppError(
+      'validation_failed',
+      `fact binding changed: block ${b.blockId} property ${b.propKey} must stay bound to fact ${b.factId}${field ? ` (field ${field})` : ''}`,
+    )
   }
 }
 

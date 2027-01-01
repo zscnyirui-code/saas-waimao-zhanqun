@@ -1702,7 +1702,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                         const fid = isFactRefObj(propVal) ? propVal.$fact : ''
                         return (
                           <div key={propKey}>
-                            <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
+                            <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propLabel(propKey, locale)}</div>
                             <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
                           </div>
                         )

@@ -74,5 +74,6 @@
   "tooLongMore": "{count} more texts are too long.",
   "tooLongMoreOne": "1 other text is too long.",
   "tooLongGo": "Go to the text",
+  "factHeld": "{section}: {field} holds a confirmed fact, which cannot be changed, moved or copied here. Undo that change. The fact itself is changed in the fact ledger.",
   "tooLongPage": "Page settings"
 }
