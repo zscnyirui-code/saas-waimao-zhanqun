@@ -330,7 +330,7 @@ describe('the widget token', () => {
   })
 
   it('is never handed out to two shops, also when the second writes it a little differently', async () => {
-    const token = `Own${REAL.slice(3)}`
+    const token = `Own${REAL.slice(3)}` // secret-scan:allow made-up test value
     const first = await openShop([NO_TOKEN])
     const second = await openShop([NO_TOKEN])
     await update(first, token)
