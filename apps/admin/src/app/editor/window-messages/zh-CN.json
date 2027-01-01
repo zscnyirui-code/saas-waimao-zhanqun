@@ -78,5 +78,7 @@
   "tooLongMoreOne": "另有 1 处文字太长。",
   "tooLongGo": "去修改",
   "factHeld": "「{section}」的{field}是已确认事实，不能在这里改动、挪动或复制。事实本身请到事实账本里修改。",
-  "tooLongPage": "页面设置"
+  "tooLongPage": "页面设置",
+  "oldStarterOne": "已为本页换上 1 个新示例。保存并发布后，访客就能看到。",
+  "oldStarterMany": "已为本页换上 {count} 个新示例。保存并发布后，访客就能看到。"
 }

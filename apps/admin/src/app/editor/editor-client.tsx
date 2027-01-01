@@ -23,6 +23,7 @@ import { useEditorPlugins } from '@/editor/editor-plugins'
 import type { EditorPlaceProps } from '@/editor/editor-window-context'
 import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
+import { replaceOldStarters } from '@/editor/old-starters'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { irreplaceableIds, readFactRefusal, requiredBlockIdsOf, toPuckData, typesOfBlocks } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
@@ -250,7 +251,16 @@ export function EditorClient({
   const { pushToast } = useToast()
   const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
-  const [data, setData] = useState<Data>(() => toPuckData(initialPage))
+  // Untouched old starter sections are shown as today's samples: a change like any other, stored only when the merchant saves
+  const [opened] = useState(() => {
+    const stored = toPuckData(initialPage)
+    const filled = canEdit && persisted ? replaceOldStarters(initialPage, locale) : null
+    return filled?.replaced.length ? { stored, data: toPuckData(filled.page), replaced: filled.replaced } : { stored, data: stored, replaced: [] }
+  })
+  // none of it when a colleague turns out to hold the page
+  const [filled, setFilled] = useState(opened.replaced.length)
+  const [noteClosed, setNoteClosed] = useState(false)
+  const [data, setData] = useState<Data>(opened.data)
   const [loadedPhotos, setLoadedPhotos] = useState<readonly EditorMediaAsset[] | null>(null)
   const mediaAssets = givenMediaAssets ?? loadedPhotos ?? undefined
   useEffect(() => {
@@ -282,7 +292,7 @@ export function EditorClient({
   const publishStartRef = useRef(0)
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
-  const [edit, setEdit] = useState(0)
+  const [edit, setEdit] = useState(opened.replaced.length ? 1 : 0)
   const [cleanEdit, setCleanEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
   // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
@@ -317,7 +327,7 @@ export function EditorClient({
   const leaveTriggerRef = useRef<HTMLAnchorElement>(null)
   const lastValidDataRef = useRef<Data>(data)
   // what the server holds: it judges the next save against this
-  const savedDataRef = useRef<Data>(data)
+  const savedDataRef = useRef<Data>(opened.stored)
   // Puck may keep an earlier render's buttons: Preview reads the conflict from here
   const manualConflictRef = useRef(manualConflict)
   manualConflictRef.current = manualConflict
@@ -613,6 +623,14 @@ export function EditorClient({
           holderName: lockRes.holderName,
           expiresAt: lockRes.expiresAt,
         })
+        // locked by a colleague: the page as it is stored, with nothing waiting to be saved
+        if (!lockRes.acquired && opened.replaced.length) {
+          lastValidDataRef.current = opened.stored
+          setData(opened.stored)
+          setFilled(0)
+          setEdit(0)
+          setPuckKey((k) => k + 1)
+        }
       }
       if (!cancelled) {
         await Promise.all([loadPages(), loadVersions(persistedPageId)])
@@ -642,7 +660,7 @@ export function EditorClient({
         void releaseLockAction(persistedPageId).catch(() => {})
       }
     }
-  }, [persistedPageId, loadPages, loadVersions])
+  }, [persistedPageId, loadPages, loadVersions, opened])
 
   // locked on the canvas; with several forms on the page each can go: every change is checked against the stored page
   const requiredBlockIds = useMemo(() => irreplaceableIds(initialPage, requiredWhenOpened), [initialPage, requiredWhenOpened])
@@ -848,6 +866,12 @@ export function EditorClient({
   }
 
   const easy = frame?.view === 'easy' && frame.wide === true
+  const initialHistory = filled && data === opened.data ? { histories: [{ state: { data: opened.stored } }] } : undefined
+  // Undo brought the old sections back: there is nothing to tell
+  const undone = useMemo(
+    () => filled > 0 && replaceOldStarters(data as unknown as PageData, locale).replaced.some((one) => opened.replaced.some((was) => was.id === one.id)),
+    [filled, data, locale, opened],
+  )
 
   /** Every publish ends here, so it always ends with a message: a toast, and what happened in the dialog or the bar. */
   const showPublishResult = (result: PublishFeedback): void => {
@@ -992,10 +1016,17 @@ export function EditorClient({
 
   const draftStateOf = async (of: number) => (persistedPageId ? await draftStateAction(persistedPageId, of).catch(() => 'other' as const) : 'other')
 
+  /** The autosave knows only of changes: what was filled in on opening is handed to it when something has to be stored */
+  const scheduleUnsent = (controller: AutosaveController<Data>): void => {
+    const { kind } = controller.getState()
+    if ((kind === 'idle' || kind === 'saved') && !deepEqual(lastValidDataRef.current, savedDataRef.current)) controller.schedule(lastValidDataRef.current)
+  }
+
   /** Saves what is on the canvas, after a save that is still on its way; false when it is not stored. */
   const saveNow = async (): Promise<boolean> => {
     const controller = autosaveRef.current
     if (!controller || isReadOnlyRef.current) return false
+    scheduleUnsent(controller)
     const unsent = controller.getState().kind !== 'saved' && controller.getState().kind !== 'idle'
     await controller.flush()
     // nothing new to send, but what Preview stored would be cleared again: it is saved once more, to stay
@@ -1013,6 +1044,7 @@ export function EditorClient({
   const saveForPreview = async (): Promise<string | null> => {
     const controller = autosaveRef.current
     if (!controller) return null
+    if (!isReadOnlyRef.current) scheduleUnsent(controller)
     savingForPreviewRef.current = true
     await controller.flush().finally(() => {
       savingForPreviewRef.current = false
@@ -1436,6 +1468,19 @@ export function EditorClient({
         </div>
       ) : null}
 
+      {filled && !noteClosed && !undone ? (
+        <div
+          role="status"
+          data-old-starters=""
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink"
+        >
+          <p className="min-w-0 flex-1">{(filled === 1 ? windowCopy.oldStarterOne : windowCopy.oldStarterMany).replace('{count}', String(filled))}</p>
+          <Button type="button" variant="ghost" className="min-h-11" onClick={() => setNoteClosed(true)}>
+            {windowCopy.close}
+          </Button>
+        </div>
+      ) : null}
+
       {missingPictures?.some((id) => JSON.stringify(data).toLowerCase().includes(id)) ? (
         <p role="alert" data-editor-missing-picture="" className="rounded-[var(--radius-control)] border border-danger/25 px-3 py-2 text-xs text-danger">
           {zh
@@ -1737,6 +1782,7 @@ export function EditorClient({
             registry={FULL_BLOCK_REGISTRY}
             depthByBlockId={depthByBlockId}
             canvasKey={puckKey}
+            initialHistory={initialHistory}
             config={config}
             data={data}
             onChange={handleCanvasChange}
@@ -1773,8 +1819,11 @@ export function EditorClient({
                       ? 'unsaved'
                       : autosaveState.kind === 'error' || textWaits
                         ? 'problem'
-                        : 'saved',
-              held: factHeld !== null,
+                        : filled && edit > cleanEdit
+                          ? 'unsaved'
+                          : 'saved',
+              // filled in on opening: no autosave is on its way
+              held: factHeld !== null || (autosaveState.kind === 'idle' && filled > 0 && edit > cleanEdit),
             }}
             busy={busy ? busyKind : null}
             canSave={persisted !== undefined && !isReadOnly}
@@ -2067,6 +2116,7 @@ export function EditorClient({
             <JumpContext value={jump}>
               <Puck
                 key={puckKey}
+                initialHistory={initialHistory}
                 config={config}
                 overrides={editorOverrides}
                 plugins={editorPlugins}

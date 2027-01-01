@@ -78,5 +78,7 @@
   "tooLongMoreOne": "1 other text is too long.",
   "tooLongGo": "Go to the text",
   "factHeld": "{section}: {field} holds a confirmed fact, which cannot be changed, moved or copied here. The fact itself is changed in the fact ledger.",
-  "tooLongPage": "Page settings"
+  "tooLongPage": "Page settings",
+  "oldStarterOne": "1 example section on this page is now filled with our current example. Save and publish to show it on your site.",
+  "oldStarterMany": "{count} example sections on this page are now filled with our current examples. Save and publish to show them on your site."
 }
