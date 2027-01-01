@@ -17,6 +17,8 @@ describe('#055 mobile analytics', () => {
   beforeAll(async () => {
     fx = await createTestDb()
     getDb.mockResolvedValue(createEntryDb(fx.appDriver, 'admin'))
+    // the events below may fall in last month; a new database only has partitions from the current month on
+    await fx.admin.exec("SELECT analytics_event_create_partition((now() AT TIME ZONE 'UTC')::date - 30)")
     await fx.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
       for (const [s, slug, role] of [
