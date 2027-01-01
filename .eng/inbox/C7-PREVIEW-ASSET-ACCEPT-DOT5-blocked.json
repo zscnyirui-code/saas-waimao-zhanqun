@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-PREVIEW-ASSET-ACCEPT-DOT5",
+      "title": "独立验收：已保存预览版本的问答页与其所引用资源一致",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C7",
+      "deps": ["FRZ-05", "PKG-03", "PKG-09", "PKG-14"],
+      "accept": "仅本地合成渲染和 Worker，检查正规旧版预览页面所引用的素材同版可加载、当前公开发布不改变。预览请求本身不能被拿作部署证据。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-PREVIEW-ASSET-ACCEPT-DOT5",
+      "text": "两次合成发布的问答页在成为当前版本时均可取该版实际引用的脚本；正规旧版预览的 HTML 能加载，但按标准 URL 解析访问引用资源返回 404，而 Worker 仍指向当前版本。仅可用性，不意味着真实统计、隐私外发或安全绕过。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "旧版正规预览的页面和所引用资源未一同保留可用",
+      "detail": "当前已发布页面对照为 200，预览旧版本能显示问答与同意横幅，脚本引用却本地 404。",
+      "needs": "Dot3 处理合法预览资源与版本一致，在不放宽公开发布或预览访问边界的前提下复测，避免改既有测试锁。",
+      "affects": ["C7-PREVIEW-ASSET-ACCEPT-DOT5"]
+    }
+  ]
+}
