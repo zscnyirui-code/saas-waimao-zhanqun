@@ -40,6 +40,7 @@
       "page-transition": "Glides to the next page",
       "hover-lift": "Cards lift"
     },
+    "carries": "It only glides across if a section on the next page has this motion too.",
     "again": "Play again",
     "off": "Animation is turned off for your website, so nothing moves. You can turn it on under Animation.",
     "less": "Your device asks for less motion, so nothing moves here. Buyers whose device does not ask for that see it.",

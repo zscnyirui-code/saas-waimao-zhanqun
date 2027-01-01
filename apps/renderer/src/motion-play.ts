@@ -11,7 +11,9 @@ import {
   MOTION_ROW_LIST,
   type MotionPresetId,
   motionPresetForBlock,
+  motionTurn,
   motionValues,
+  parallaxShare,
 } from './motion-layer.ts'
 
 export interface PlayMotionOptions {
@@ -116,7 +118,7 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
       let list: Element[] = of === 'root' ? [whole] : [...root.querySelectorAll(of === 'cards' ? '.card' : MOTION_PART_LIST)]
       if (list.length === 0 && of === 'parts') list = [whole]
       list.forEach((el, i) => {
-        const after = delay + Math.min(i, 7) * step
+        const after = delay + motionTurn(i, rise) * step
         const timing: KeyframeAnimationOptions = rise
           ? { duration, delay: after, easing, iterations: 2, direction: 'alternate' }
           : { duration, delay: after, easing, fill: 'backwards' }
@@ -135,9 +137,10 @@ export function playSectionMotion(host: Element, { type, look, motion = DEFAULT_
   const drift = (): number => {
     const duration = Math.max(v.reveal * 4, 2400)
     for (const picture of root.querySelectorAll<HTMLElement>('img')) {
-      const scale = 1 + (v.parallax * 2) / (picture.offsetHeight || 400)
+      const share = parallaxShare(motion)
+      const [far, scale] = [share * (picture.offsetHeight || 400), 1 + 2 * share]
       if (picture.parentElement) style(picture.parentElement, { overflow: 'hidden' })
-      animate(picture, [{ transform: `translateY(${-v.parallax}px) scale(${scale})` }, { transform: `translateY(${v.parallax}px) scale(${scale})` }], {
+      animate(picture, [{ transform: `translateY(${-far}px) scale(${scale})` }, { transform: `translateY(${far}px) scale(${scale})` }], {
         duration,
         easing: 'ease-in-out',
       })

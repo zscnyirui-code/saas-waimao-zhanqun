@@ -39,10 +39,10 @@ const lookOf = (type: string, props: Record<string, unknown>, site: ThumbnailSit
   (props._variant as string | undefined) || site?.theme?.blockVariants?.[type] || FULL_BLOCK_REGISTRY.get(type)?.variants?.[0]
 
 /** Every section of the page in reading order, also those inside another */
-function sectionsOf(list: readonly unknown[]): AnyBlock[] {
+function sectionsOf(list: readonly unknown[], shownOnly = false): AnyBlock[] {
   return list.flatMap((item) => {
-    if (!isBlockLike(item)) return []
-    const inside = Object.values(item.props).flatMap((value) => (Array.isArray(value) ? sectionsOf(value) : []))
+    if (!isBlockLike(item) || (shownOnly && item.props.hidden === true)) return []
+    const inside = Object.values(item.props).flatMap((value) => (Array.isArray(value) ? sectionsOf(value, shownOnly) : []))
     return [item, ...inside]
   })
 }
@@ -260,7 +260,8 @@ export function SectionMotion({
   const offered = offeredMotions(type, look, props)
   const stored = props._motion as ChosenMotion | undefined
   const current: Option = stored === 'none' || (stored && offered.includes(stored)) ? stored : 'site'
-  const carrier = offered.includes('page-transition') ? sectionsOf(content).find((section) => section.props._motion === 'page-transition') : undefined
+  // what buyers do not see carries nothing, also what stands inside a hidden section
+  const carrier = offered.includes('page-transition') ? sectionsOf(content, true).find((section) => section.props._motion === 'page-transition') : undefined
 
   const play = (): void => {
     const doc = box.current?.ownerDocument
@@ -301,6 +302,11 @@ export function SectionMotion({
           />
         ))}
       </div>
+      {current === 'page-transition' ? (
+        <p data-motion-carries="" className="text-ink-muted">
+          {copy.carries}
+        </p>
+      ) : null}
       {carrier && String(carrier.props.id) !== id ? (
         <p data-motion-taken="" className="text-ink-muted">
           {copy.taken.replace('{name}', sectionName(carrier.type, uiLocale))}
