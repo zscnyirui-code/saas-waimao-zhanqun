@@ -5,7 +5,7 @@
 import { examplePictureSrc, STARTER_CC0_MEDIA, starterCc0ById, starterCc0Label } from '@platform/renderer/example-content'
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link, linkSchema, type RichTextDoc, richTextSchema } from '@platform/sitespec'
 import { AutoField, type CustomField, createUsePuck, type Field, FieldLabel } from '@puckeditor/core'
-import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useId, useState } from 'react'
 import { z } from 'zod'
 import { type CatalogChoices, loadCatalogChoicesAction } from '@/app/editor/catalog-choices-action'
 import windowEn from '@/app/editor/window-messages/en.json'
@@ -22,11 +22,29 @@ import {
 } from './factual-photo-guard.ts'
 import { LimitedField } from './limited-field.tsx'
 import { altAfterChange } from './picture-places.ts'
+import { propLabel } from './prop-labels.ts'
 import { RichTextBox } from './rich-text-box.tsx'
 import { pieces } from './rich-text-tiptap.ts'
 import { partsRefusal } from './text-limit.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
+/** The part of a JSON schema that decides the control of a field in an entry */
+export interface PartSchema {
+  type?: string
+  format?: string
+  pattern?: string
+  const?: unknown
+  enum?: unknown[]
+  anyOf?: PartSchema[]
+  oneOf?: PartSchema[]
+  properties?: Record<string, PartSchema>
+  items?: PartSchema
+  minItems?: number
+  maxItems?: number
+  maxLength?: number
+  minimum?: number
+  maximum?: number
+}
 export type PlatformKind = 'fact' | 'readonly-json'
 export type EditorFieldKind =
   | 'fact'
@@ -130,6 +148,11 @@ const TEXT = {
     column: (n: number) => `第 ${n} 列`,
     videoLink: 'YouTube 或 Vimeo 视频链接',
     videoInvalid: '还没有保存：请粘贴一个 YouTube 或 Vimeo 视频的链接。',
+    yes: '是',
+    no: '否',
+    readOnlyPart: '这部分不能在这里修改。',
+    unreadable: '已保存的内容在这里无法直接编辑；你动手修改之前不会改变。',
+    numberInvalid: '还没有保存：请填写允许范围内的数字。',
   },
   en: {
     editFact: 'Edit in fact ledger →',
@@ -212,6 +235,11 @@ const TEXT = {
     column: (n: number) => `Column ${n}`,
     videoLink: 'Link to a YouTube or Vimeo video',
     videoInvalid: 'Not saved yet: paste the link of a YouTube or Vimeo video.',
+    yes: 'Yes',
+    no: 'No',
+    readOnlyPart: 'This part cannot be changed here.',
+    unreadable: 'What is stored cannot be edited as it is. Nothing changes until you change it here.',
+    numberInvalid: 'Not saved yet: enter a number that is allowed.',
   },
 } as const
 
@@ -840,6 +868,8 @@ export function makeImageField(
 
 // ---------------------------------------------------------------- 链接与按钮编辑器
 
+const LINK_KINDS = ['inquiry', 'url', 'page', 'product', 'category']
+
 export function LinkEditorBody({
   value,
   onChange,
@@ -857,7 +887,7 @@ export function LinkEditorBody({
 }): ReactElement {
   const t = TEXT[locale]
   const link = value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
-  const kind = typeof link?.kind === 'string' ? link.kind : ''
+  const kind = typeof link?.kind === 'string' && LINK_KINDS.includes(link.kind) ? link.kind : ''
 
   const switchKind = (nextKind: string): void => {
     if (nextKind === '') {
@@ -882,7 +912,12 @@ export function LinkEditorBody({
       <label htmlFor={`${idPrefix}-kind`} style={labelStyle}>
         <span>{t.linkKind}</span>
         <select id={`${idPrefix}-kind`} disabled={readOnly} style={inputStyle} value={kind} onChange={(e) => switchKind(e.target.value)}>
-          {allowClear ? <option value="">{t.empty}</option> : null}
+          {/* a required link that is not there must not show as the first kind */}
+          {allowClear || kind === '' ? (
+            <option value="" disabled={!allowClear}>
+              {t.empty}
+            </option>
+          ) : null}
           <option value="inquiry">{t.kindInquiry}</option>
           <option value="url">{t.kindUrl}</option>
           <option value="page">{t.kindPage}</option>
@@ -1257,7 +1292,7 @@ export interface ArrayFieldSchemaHint {
   maxItems?: number
   blockType?: string
   mediaAssets?: readonly EditorMediaAsset[]
-  itemProperties?: Record<string, { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[]; maxLength?: number }>
+  itemProperties?: Record<string, PartSchema>
   /** the item schema's `required`: a picture named here cannot be cleared */
   itemRequired?: readonly string[]
   /** the language of the page, which a starter photo is described in */
@@ -1276,18 +1311,61 @@ const isImagePropSchema = (s: { properties?: Record<string, unknown>; anyOf?: un
   return false
 }
 
-function defaultNewArrayItem(schema: ArrayFieldSchemaHint): Record<string, unknown> {
+const branchesOf = (s: PartSchema | undefined): PartSchema[] => (s ? ((s.oneOf ?? s.anyOf)?.flatMap(branchesOf) ?? [s]) : [])
+const isFactSchema = (s: PartSchema): boolean => s.properties !== undefined && Object.hasOwn(s.properties, '$fact')
+const textBranch = (s: PartSchema | undefined): PartSchema | undefined =>
+  branchesOf(s).find((one) => one.type === 'string' && !one.enum && one.const === undefined)
+/** A link: one of several kinds, the inquiry form and an address among them */
+const isLinkPart = (s: PartSchema | undefined): boolean => {
+  const kinds = branchesOf(s).map((one) => one.properties?.kind?.const ?? one.properties?.kind?.enum?.[0])
+  return kinds.includes('inquiry') && kinds.includes('url') && kinds.includes('page')
+}
+const isRichPart = (s: PartSchema | undefined): boolean => s?.properties !== undefined && Object.hasOwn(s.properties, 'blocks')
+/** What the items of a list of plain texts take, beside facts */
+const wordItem = (s: PartSchema | undefined): PartSchema | undefined => {
+  const item = s?.type === 'array' ? textBranch(s.items) : undefined
+  return item && !item.format ? item : undefined
+}
+
+/** A first value for a required text, by what the schema asks of it */
+function newText(key: string, s: PartSchema): string {
+  if (s.format === 'uuid') return key === 'id' ? (globalThis.crypto?.randomUUID?.() ?? SAMPLE_ASSET_ID) : SAMPLE_ASSET_ID
+  // as long as an address: only those are this long
+  if (s.maxLength === HREF_LIMIT) return 'https://example.com'
+  const words = key === 'question' ? 'New question' : key === 'title' ? 'New feature' : 'Item'
+  if (!s.pattern) return words
+  const pattern = new RegExp(s.pattern)
+  return [words, 'item', 'item-1', '1'].find((one) => pattern.test(one)) ?? words
+}
+
+/** An entry that the block's schema accepts as it is */
+function defaultNewArrayItem(schema: ArrayFieldSchemaHint, list: readonly unknown[]): Record<string, unknown> {
   const props = schema.itemProperties ?? {}
   if (Object.hasOwn(props, 'assetId') && Object.hasOwn(props, 'alt')) {
     return { assetId: SAMPLE_ASSET_ID, alt: '' }
   }
   const out: Record<string, unknown> = {}
   for (const [k, s] of Object.entries(props)) {
-    if (s.properties && Object.hasOwn(s.properties, '$fact')) continue
+    if (isFactSchema(s)) continue
+    const required = schema.itemRequired?.includes(k) === true
+    const text = textBranch(s)
     if (isImagePropSchema(s)) out[k] = { assetId: SAMPLE_ASSET_ID, alt: '' }
     else if (Array.isArray(s.enum) && s.enum.length > 0) out[k] = s.enum[0]
-    else if (s.type === 'string') out[k] = k === 'question' ? 'New question' : k === 'title' ? 'New feature' : 'Item'
-    else if (s.properties && Object.hasOwn(s.properties, 'blocks')) out[k] = { blocks: [{ type: 'p', children: [{ text: 'Answer' }] }] }
+    else if (isRichPart(s)) out[k] = { blocks: [{ type: 'p', children: [{ text: 'Answer' }] }] }
+    // a text the schema can do without is left out where a made-up one would not be accepted
+    else if (s.type === 'string' && (required || !(s.format || s.pattern || s.maxLength === HREF_LIMIT))) out[k] = newText(k, s)
+    else if (!required) continue
+    else if (text) out[k] = newText(k, text)
+    else if (isLinkPart(s)) out[k] = { kind: 'inquiry' }
+    else if (s.type === 'boolean') out[k] = false
+    else if (s.type === 'number' || s.type === 'integer') {
+      // entries that are numbered one after the other go on with the next number
+      const counted = list.length > 0 && list.every((entry, n) => (entry as Record<string, unknown> | null)?.[k] === n + 1)
+      out[k] = counted ? list.length + 1 : (s.minimum ?? 1)
+    } else if (s.type === 'array') {
+      const item = wordItem(s)
+      out[k] = item ? Array.from({ length: s.minItems ?? 0 }, () => newText(k, item)) : []
+    }
   }
   return out
 }
@@ -1325,6 +1403,200 @@ function writeLines(text: string, locale: EditorLocale, emit: (doc: unknown) => 
   return richTextToSimpleString(doc)
 }
 
+// ---------------------------------------------------------------- what else an entry holds: lists, links, numbers, yes or no
+
+const partStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, margin: 0, padding: 0, border: 0, minWidth: 0 }
+const legendStyle: CSSProperties = { padding: 0, marginBottom: 4, fontSize: 12, color: 'var(--color-ink-muted)' }
+
+/** Words for any stored value, to read only: its texts, its confirmed facts, and the names of its parts */
+function ValueWords({ value, locale, factValues }: { value: unknown; locale: EditorLocale; factValues: FactValues }): ReactNode {
+  const t = TEXT[locale]
+  if (value === undefined || value === null || value === '') return <span>{t.empty}</span>
+  if (typeof value === 'boolean') return <span>{value ? t.yes : t.no}</span>
+  if (typeof value !== 'object') return <span style={{ overflowWrap: 'anywhere' }}>{String(value)}</span>
+  if (isFactRefObj(value)) return <FactPillReadonly factId={value.$fact} locale={locale} factValues={factValues} />
+  const record = value as Record<string, unknown>
+  // formatted text reads as its lines; its marks are not words
+  if (Array.isArray(record.blocks)) {
+    const lines = record.blocks.flatMap((block) => {
+      const { children, items } = asRecord(block)
+      return Array.isArray(items) ? items : [children]
+    })
+    return stableListEntries(lines, 'line').map(({ item, key }) => {
+      const parts = asList(item)
+      return (
+        <div key={key}>
+          <span style={{ overflowWrap: 'anywhere' }}>{parts.map((part) => asText(asRecord(part).text)).join('')}</span>
+          {stableListEntries(factIdsIn(parts), 'fact').map(({ item: id, key: factKey }) => (
+            <FactPillReadonly key={factKey} factId={id} locale={locale} factValues={factValues} />
+          ))}
+        </div>
+      )
+    })
+  }
+  const named = Array.isArray(value) ? stableListEntries(value, 'v').map((one) => [one.key, one.item] as const) : Object.entries(record)
+  return (
+    <ul style={{ margin: 0, paddingInlineStart: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {named.map(([key, inner]) => (
+        <li key={key}>
+          {Array.isArray(value) ? null : <span style={{ color: 'var(--color-ink-muted)' }}>{`${propLabel(key, locale)}: `}</span>}
+          <ValueWords value={inner} locale={locale} factValues={factValues} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Stored({ note, ...props }: { note: string; value: unknown; locale: EditorLocale; factValues: FactValues }): ReactElement {
+  return (
+    <div data-stored="true" style={factBoxStyle}>
+      <span>{note}</span>
+      <ValueWords {...props} />
+    </div>
+  )
+}
+
+/** A text box shows what it can hold: formatted text with nothing but plain paragraphs */
+function plainRich(doc: unknown): boolean {
+  if (doc === undefined) return true
+  const blocks = asRecord(doc).blocks
+  if (!Array.isArray(blocks)) return false
+  return blocks.every((block) => {
+    const { type, children, ...rest } = asRecord(block)
+    if (type !== 'p' || Object.keys(rest).length > 0 || !Array.isArray(children)) return false
+    const plain = children.every((child) => {
+      const { text, ...marks } = asRecord(child)
+      return typeof text === 'string' && !text.includes('\n') && Object.keys(marks).length === 0
+    })
+    return plain && (blocks.length === 1 || children.some((child) => asText(asRecord(child).text).trim() !== ''))
+  })
+}
+
+interface PartProps extends EditorProps {
+  label: string
+  schema: PartSchema
+  factValues: FactValues
+  id: string
+}
+
+/** A list of texts inside an entry: the list editor of a block's own lists */
+function PartWords({ value, onChange, readOnly, locale, label, schema, factValues }: PartProps): ReactElement {
+  const t = TEXT[locale]
+  const facts = factIdsIn(value).length > 0
+  const damaged = value !== undefined && !(Array.isArray(value) && value.every((one) => typeof one === 'string'))
+  // over something that is not a list nothing is written before there is a word
+  const min = value !== undefined && !Array.isArray(value) ? Math.max(1, schema.minItems ?? 0) : schema.minItems
+  return (
+    <fieldset style={partStyle}>
+      <legend style={legendStyle}>{label}</legend>
+      {facts ? <Stored note={t.readOnlyPart} value={value} locale={locale} factValues={factValues} /> : null}
+      {!facts && damaged ? <Stored note={t.unreadable} value={value} locale={locale} factValues={factValues} /> : null}
+      {facts ? null : (
+        <WordsEditor
+          value={value}
+          onChange={onChange}
+          readOnly={readOnly}
+          locale={locale}
+          limits={{ minItems: min, maxItems: schema.maxItems, maxLength: wordItem(schema)?.maxLength }}
+        />
+      )}
+    </fieldset>
+  )
+}
+
+function PartLink({ value, onChange, readOnly, locale, label, factValues, id, allowClear }: PartProps & { allowClear: boolean }): ReactElement {
+  const damaged = value !== undefined && value !== null && !LINK_KINDS.includes(asText(asRecord(value).kind))
+  return (
+    <fieldset style={partStyle}>
+      <legend style={legendStyle}>{label}</legend>
+      {damaged ? <Stored note={TEXT[locale].unreadable} value={value} locale={locale} factValues={factValues} /> : null}
+      <LinkEditorBody value={value} onChange={onChange} locale={locale} allowClear={allowClear} readOnly={readOnly} idPrefix={id} />
+    </fieldset>
+  )
+}
+
+/** A number: only one the schema takes is written, so an emptied box keeps the last one */
+function PartNumber({ value, onChange, readOnly, locale, label, schema, factValues, id }: PartProps): ReactElement {
+  const t = TEXT[locale]
+  const read = (stored: unknown): string => (typeof stored === 'number' ? String(stored) : '')
+  const { draft, change } = useDraft(value, onChange, read, (text) => {
+    const number = Number(text)
+    const fits =
+      text.trim() !== '' &&
+      (schema.type === 'integer' ? Number.isSafeInteger(number) : Number.isFinite(number)) &&
+      number >= (schema.minimum ?? -Number.MAX_VALUE) &&
+      number <= (schema.maximum ?? Number.MAX_VALUE)
+    return fits ? number : NOT_YET
+  })
+  return (
+    <div style={labelStyle}>
+      <label htmlFor={id}>{label}</label>
+      {value !== undefined && typeof value !== 'number' ? <Stored note={t.unreadable} value={value} locale={locale} factValues={factValues} /> : null}
+      <input
+        id={id}
+        type="number"
+        min={schema.minimum}
+        max={schema.maximum}
+        step={schema.type === 'integer' ? 1 : 'any'}
+        disabled={readOnly}
+        style={{ ...inputStyle, minHeight: 44 }}
+        value={draft}
+        onChange={(e) => change(e.target.value)}
+      />
+      {draft !== read(value) ? <Unfinished>{t.numberInvalid}</Unfinished> : null}
+    </div>
+  )
+}
+
+function PartYesNo({ value, onChange, readOnly, locale, label, factValues }: PartProps): ReactElement {
+  const t = TEXT[locale]
+  const group = useId()
+  return (
+    <fieldset style={partStyle}>
+      <legend style={legendStyle}>{label}</legend>
+      {value !== undefined && typeof value !== 'boolean' ? <Stored note={t.unreadable} value={value} locale={locale} factValues={factValues} /> : null}
+      <div style={{ display: 'flex', gap: 16 }}>
+        {[true, false].map((one) => (
+          <label key={String(one)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, minWidth: 44 }}>
+            <input type="radio" name={group} disabled={readOnly} checked={value === one} onChange={() => onChange(one)} />
+            <span>{one ? t.yes : t.no}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** The control of a field of an entry that is no text box, picture or choice; null for a plain text */
+function entryPart(propKey: string, allowClear: boolean, props: Omit<PartProps, 'label'>): ReactElement | null {
+  const { value, schema, locale, factValues, readOnly, onChange, id } = props
+  const t = TEXT[locale]
+  const part = { ...props, label: propLabel(propKey, locale) }
+  if (isLinkPart(schema)) return <PartLink {...part} allowClear={allowClear} />
+  if (wordItem(schema)) return <PartWords {...part} />
+  if (schema.items?.enum) {
+    const field = makeEnumListField(locale, schema.items.enum.map(String))
+    return (
+      <fieldset style={partStyle}>
+        <legend style={legendStyle}>{part.label}</legend>
+        {field.render({ value, onChange, readOnly, name: propKey, id, field })}
+      </fieldset>
+    )
+  }
+  if (schema.type === 'number' || schema.type === 'integer') return <PartNumber {...part} />
+  if (schema.type === 'boolean') return <PartYesNo {...part} />
+  // a list of records, such as results with their confirmed figures, or a group: to read
+  if (schema.type === 'array' || schema.type === 'object' || (value !== null && typeof value === 'object')) {
+    return (
+      <fieldset style={partStyle}>
+        <legend style={legendStyle}>{part.label}</legend>
+        <Stored note={t.readOnlyPart} value={value} locale={locale} factValues={factValues} />
+      </fieldset>
+    )
+  }
+  return null
+}
+
 export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHint, factValues: Readonly<Record<string, string>> = {}): PlatformField {
   const t = TEXT[locale]
   const minItems = schema.minItems ?? 0
@@ -1353,6 +1625,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
             return (
               <div
                 key={rowKey}
+                data-entry={idx}
                 style={{
                   border: '1px solid var(--color-line)',
                   borderRadius: 8,
@@ -1415,103 +1688,148 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
                   </div>
                 ) : obj ? (
                   Object.keys(Object.keys(itemProps).length > 0 ? itemProps : obj).map((propKey) => {
-                    const propVal = obj[propKey]
-                    const propSchema = itemProps[propKey]
-                    // 任何事实引用（或 factOnly 属性）一律只读，绝不提供输入框
-                    if (isFactRefObj(propVal) || (propSchema?.properties && Object.hasOwn(propSchema.properties, '$fact'))) {
-                      const fid = isFactRefObj(propVal) ? propVal.$fact : ''
-                      return (
-                        <div key={propKey}>
-                          <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
-                          <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
-                        </div>
-                      )
-                    }
-                    if (isImagePropSchema(propSchema)) {
-                      const nestedFactual = isFactualPhotoSlot({ blockType: schema.blockType, fieldName: `${name}.${propKey}` })
-                      return (
-                        <div key={propKey} style={labelStyle} data-factual-photo-slot={nestedFactual ? 'true' : 'false'}>
-                          <span>{propKey === 'image' ? t.image : propKey}</span>
-                          <ImageEditorBody
-                            value={propVal}
-                            onChange={(nextImg) => {
-                              const nextObj = { ...obj }
-                              if (nextImg === null || nextImg === undefined) delete nextObj[propKey]
-                              else nextObj[propKey] = nextImg
-                              onChange(updateListItem(list, idx, nextObj))
-                            }}
-                            locale={locale}
-                            allowClear={!schema.itemRequired?.includes(propKey)}
-                            readOnly={readOnly}
-                            idPrefix={`${name}-${idx}-${propKey}`}
-                            factualPhotoSlot={nestedFactual}
-                            mediaAssets={schema.mediaAssets}
-                            contentLocale={schema.contentLocale}
-                          />
-                        </div>
-                      )
-                    }
-                    if (Array.isArray(propSchema?.enum)) {
-                      const opts = propSchema.enum.map(String)
-                      return (
-                        <label key={propKey} style={labelStyle}>
-                          <span>{propKey === 'icon' ? t.icon : propKey}</span>
-                          <select
-                            disabled={readOnly}
-                            style={inputStyle}
-                            value={typeof propVal === 'string' ? propVal : (opts[0] ?? '')}
-                            onChange={(e) => onChange(updateListItem(list, idx, { ...obj, [propKey]: e.target.value }))}
-                          >
-                            {opts.map((o) => (
-                              <option key={o} value={o}>
-                                {o}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )
-                    }
-                    if (propSchema?.properties && Object.hasOwn(propSchema.properties, 'blocks')) {
+                    const drawn = ((): ReactNode => {
+                      const propVal = obj[propKey]
+                      const propSchema = itemProps[propKey]
+                      const setProp = (next: unknown): void => {
+                        const nextObj = { ...obj }
+                        if (next === undefined) delete nextObj[propKey]
+                        else nextObj[propKey] = next
+                        onChange(updateListItem(list, idx, nextObj))
+                      }
+                      // 任何事实引用（或 factOnly 属性）一律只读，绝不提供输入框
+                      if (isFactRefObj(propVal) || (propSchema?.properties && Object.hasOwn(propSchema.properties, '$fact'))) {
+                        const fid = isFactRefObj(propVal) ? propVal.$fact : ''
+                        return (
+                          <div key={propKey}>
+                            <div style={{ marginBottom: 4, color: 'var(--color-ink-muted)' }}>{propKey}</div>
+                            <FactPillReadonly factId={fid} locale={locale} factValues={factValues} />
+                          </div>
+                        )
+                      }
+                      if (isImagePropSchema(propSchema)) {
+                        const nestedFactual = isFactualPhotoSlot({ blockType: schema.blockType, fieldName: `${name}.${propKey}` })
+                        return (
+                          <div key={propKey} style={labelStyle} data-factual-photo-slot={nestedFactual ? 'true' : 'false'}>
+                            <span>{propKey === 'image' ? t.image : propKey}</span>
+                            <ImageEditorBody
+                              value={propVal}
+                              onChange={(nextImg) => {
+                                const nextObj = { ...obj }
+                                if (nextImg === null || nextImg === undefined) delete nextObj[propKey]
+                                else nextObj[propKey] = nextImg
+                                onChange(updateListItem(list, idx, nextObj))
+                              }}
+                              locale={locale}
+                              allowClear={!schema.itemRequired?.includes(propKey)}
+                              readOnly={readOnly}
+                              idPrefix={`${name}-${idx}-${propKey}`}
+                              factualPhotoSlot={nestedFactual}
+                              mediaAssets={schema.mediaAssets}
+                              contentLocale={schema.contentLocale}
+                            />
+                          </div>
+                        )
+                      }
+                      if (Array.isArray(propSchema?.enum)) {
+                        const opts = propSchema.enum.map(String)
+                        const odd = propVal !== undefined && !opts.includes(propVal as string)
+                        return (
+                          <label key={propKey} style={labelStyle}>
+                            <span>{propKey === 'icon' ? t.icon : propKey}</span>
+                            {odd ? <Stored note={t.unreadable} value={propVal} locale={locale} factValues={factValues} /> : null}
+                            <select
+                              disabled={readOnly}
+                              style={inputStyle}
+                              value={odd ? '' : typeof propVal === 'string' ? propVal : (opts[0] ?? '')}
+                              onChange={(e) => onChange(updateListItem(list, idx, { ...obj, [propKey]: e.target.value }))}
+                            >
+                              {odd ? (
+                                <option value="" disabled>
+                                  {t.empty}
+                                </option>
+                              ) : null}
+                              {opts.map((o) => (
+                                <option key={o} value={o}>
+                                  {o}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )
+                      }
+                      if (isRichPart(propSchema)) {
+                        // a plain box would flatten marks, links, lists and facts: such a text is only read here
+                        if (!plainRich(propVal)) {
+                          return (
+                            <fieldset key={propKey} style={partStyle}>
+                              <legend style={legendStyle}>{propKey === 'answer' ? t.answer : propKey}</legend>
+                              <Stored note={t.readOnlyPart} value={propVal} locale={locale} factValues={factValues} />
+                            </fieldset>
+                          )
+                        }
+                        return (
+                          <div key={propKey} style={labelStyle}>
+                            <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propKey}</label>
+                            <LimitedField
+                              multiline
+                              limit={undefined}
+                              locale={locale}
+                              value={richTextToSimpleString(propVal)}
+                              onChange={(next) => writeLines(next, locale, (doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc })))}
+                              box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
+                            />
+                          </div>
+                        )
+                      }
+                      if (propSchema) {
+                        const part = entryPart(propKey, !schema.itemRequired?.includes(propKey), {
+                          value: propVal,
+                          onChange: setProp,
+                          readOnly,
+                          locale,
+                          schema: propSchema,
+                          factValues,
+                          id: `${name}-${idx}-${propKey}`,
+                        })
+                        if (part) return part
+                      }
+                      const labelText =
+                        propKey === 'title'
+                          ? t.title
+                          : propKey === 'text'
+                            ? t.text
+                            : propKey === 'question'
+                              ? t.question
+                              : propKey === 'label'
+                                ? t.label
+                                : propKey
+                      const limit =
+                        (propSchema?.anyOf as { maxLength?: number }[] | undefined)?.find((one) => one.maxLength)?.maxLength ?? propSchema?.maxLength
                       return (
                         <div key={propKey} style={labelStyle}>
-                          <label htmlFor={`${name}-${idx}-${propKey}`}>{propKey === 'answer' ? t.answer : propKey}</label>
+                          <label htmlFor={`${name}-${idx}-${propKey}`}>{labelText}</label>
+                          {propVal !== undefined && propVal !== null && typeof propVal !== 'string' ? (
+                            <Stored note={t.unreadable} value={propVal} locale={locale} factValues={factValues} />
+                          ) : null}
                           <LimitedField
-                            multiline
-                            limit={undefined}
+                            limit={limit}
                             locale={locale}
-                            value={richTextToSimpleString(propVal)}
-                            onChange={(next) => writeLines(next, locale, (doc) => onChange(updateListItem(list, idx, { ...obj, [propKey]: doc })))}
-                            box={{ id: `${name}-${idx}-${propKey}`, rows: 2, disabled: readOnly, style: inputStyle }}
+                            value={typeof propVal === 'string' ? propVal : ''}
+                            onChange={(next) => {
+                              const nextObj = { ...obj }
+                              if (next === '' && propKey === 'text') delete nextObj[propKey]
+                              else nextObj[propKey] = next
+                              onChange(updateListItem(list, idx, nextObj))
+                            }}
+                            box={{ id: `${name}-${idx}-${propKey}`, disabled: readOnly, style: inputStyle }}
                           />
                         </div>
                       )
-                    }
-                    const labelText =
-                      propKey === 'title'
-                        ? t.title
-                        : propKey === 'text'
-                          ? t.text
-                          : propKey === 'question'
-                            ? t.question
-                            : propKey === 'label'
-                              ? t.label
-                              : propKey
-                    const limit = (propSchema?.anyOf as { maxLength?: number }[] | undefined)?.find((one) => one.maxLength)?.maxLength ?? propSchema?.maxLength
+                    })()
                     return (
-                      <div key={propKey} style={labelStyle}>
-                        <label htmlFor={`${name}-${idx}-${propKey}`}>{labelText}</label>
-                        <LimitedField
-                          limit={limit}
-                          locale={locale}
-                          value={typeof propVal === 'string' ? propVal : ''}
-                          onChange={(next) => {
-                            const nextObj = { ...obj }
-                            if (next === '' && propKey === 'text') delete nextObj[propKey]
-                            else nextObj[propKey] = next
-                            onChange(updateListItem(list, idx, nextObj))
-                          }}
-                          box={{ id: `${name}-${idx}-${propKey}`, disabled: readOnly, style: inputStyle }}
-                        />
+                      <div key={propKey} data-prop={propKey}>
+                        {drawn}
                       </div>
                     )
                   })
@@ -1527,7 +1845,7 @@ export function makeArrayField(locale: EditorLocale, schema: ArrayFieldSchemaHin
               type="button"
               data-list-action="add"
               style={btnSoftStyle}
-              onClick={() => onChange(addListItem(list, defaultNewArrayItem(schema), maxItems))}
+              onClick={() => onChange(addListItem(list, defaultNewArrayItem(schema, list), maxItems))}
             >
               {t.addItem}
             </button>
