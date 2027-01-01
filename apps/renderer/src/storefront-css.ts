@@ -676,7 +676,6 @@ function demoHeadingCss(theme: Theme): string[] {
     `h1 { ${step(3, 36, 7)}; }`,
     `h2 { ${step(2, 30, 6)}; }`,
     `h3 { ${step(1, 24, 5)}; }`,
-    `h1, h2, h3 { overflow-wrap: break-word; }`,
     // the titles of the footer's columns are labels, not headlines
     `.site-footer h2 { font-size: 1.125em; }`,
     // these two looks set their card titles at 16 px, which is less than the text of most demos

@@ -2769,23 +2769,26 @@ export function appendBuyerPagesToRelease(
 export function addFontFiles(
   files: Record<string, { readonly content: string; readonly contentType: string }>,
   plan: PreparedCompilePlan,
+  theme: Theme,
 ): SiteFonts['binaryFiles'] | null {
   const { fonts, validatedSettings } = plan
   if (!fonts) return null
+  const demo = isDemoTheme(theme)
   const fontCssPath = `assets/fonts.${sha256Short(fonts.css)}.css`
   for (const [name, page] of Object.entries(files)) {
     if (!name.endsWith('.html')) continue
     const ownStyles = !page.content.includes(`href="/${plan.hashedCssPath}"`)
     if (ownStyles) files[fontCssPath] = { content: fonts.css, contentType: 'text/css; charset=utf-8' }
-    // a page kept from the last release has its links already
-    if (page.content.includes('<link rel="preload" as="font"') || page.content.includes(`href="/${fontCssPath}"`)) continue
+    if (page.content.includes('<link rel="preload" as="font"')) continue
+    // a demo's pages have no early fetch to tell by: one kept from the last release has its stylesheet link
+    if (demo && page.content.includes(`href="/${fontCssPath}"`)) continue
     const locale = /<html lang="([^"]+)"/.exec(page.content)?.[1] ?? validatedSettings.defaultLocale
     const links = fonts
       .preload(locale)
       .map((href) => `<link rel="preload" as="font" type="font/woff2" href="/${href}" crossorigin>`)
       .concat(ownStyles ? [`<link rel="stylesheet" href="/${fontCssPath}">`] : [])
       .join('\n')
-    if (links) files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
+    if (links || !demo) files[name] = { ...page, content: page.content.replace('</head>', () => `${links}\n</head>`) }
   }
   Object.assign(files, fonts.files)
   return fonts.binaryFiles
@@ -2851,7 +2854,7 @@ export function compileStaticSiteRelease(source: CompileInput, registry: BlockRe
   markCertificateOnlyPages(files, plan.baseUrl)
 
   addPageScripts(files, plan)
-  const binaryFiles = addFontFiles(files, plan)
+  const binaryFiles = addFontFiles(files, plan, input.theme)
 
   return {
     ...(binaryFiles ? { binaryFiles } : {}),
