@@ -1,19 +1,25 @@
 // @vitest-environment happy-dom
 // What the review of the lists inside an entry found: a cell of a table keeps its column, an added entry gets a name of its own,
 // a number is not called unsaved once it is stored, what is half typed stays with its entry, steps count on, and the way to a
-// text that is too long works with another price plan open. Which fields are meant comes from the schemas and the page buyers get.
+// text that is too long works with another price plan open. Its message uses the words of the settings, and nothing says "saved" while
+// a number is not. Which fields are meant comes from the schemas and the page buyers get.
 import { renderBlock } from '@platform/renderer/block-html'
 import { ALL_BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import windowEn from '@/app/editor/window-messages/en.json'
+import windowZh from '@/app/editor/window-messages/zh-CN.json'
 import { fromPuckData } from '@/editor/puck-data'
-import { click, closeEditor, loadParts, settle, until } from './c3-pr2299-window.ts'
+import { sectionName } from '@/editor/section-catalog'
+import { click, closeEditor, dispatch, editorWindow, loadParts, openEditor, ROOT_ZONE, select, settle, until } from './c3-pr2299-window.ts'
 import { type Def, lists, only, open, press, SAVE, withLines, write } from './w2-entries-hands.ts'
 import {
   at,
   branches,
   entryFields,
   exampleWith,
+  filled,
+  groupsAround,
   INNER_LISTS,
   innerList,
   LANGS,
@@ -22,16 +28,19 @@ import {
   nameOf,
   offered,
   openRow,
+  type Path,
+  pageOf,
   put,
   refused,
+  restore,
   setting,
   stored,
   typeNumber,
   WITH_ENTRIES,
 } from './w2-entries-kit.ts'
-import { defOf, type Field, type Json, type Props } from './w2-limits-kit.ts'
+import { defOf, type Field, fieldsIn, type Json, jsonOf, type Lang, limitAt, type Props, textsOf } from './w2-limits-kit.ts'
 
-const { save } = vi.hoisted(() => ({ save: vi.fn() }))
+const { save, publish } = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn() }))
 // two of the thirty starter photos: each picture of each entry draws them all again after every key
 vi.mock('@platform/renderer/example-content', async (original) => {
   const real = await original<typeof import('@platform/renderer/example-content')>()
@@ -39,6 +48,7 @@ vi.mock('@platform/renderer/example-content', async (original) => {
 })
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/app/editor/actions', () => ({ saveDraftAction: save, previewAction: vi.fn(), publishAction: vi.fn() }))
+vi.mock('@/app/editor/publish-action', () => ({ publishReleaseAction: publish }))
 vi.mock('@/app/editor/preview-actions', () => ({ draftStateAction: async () => 'other', previewSiteAction: vi.fn() }))
 vi.mock('@/app/editor/theme-panel', () => ({ ThemePanel: () => null }))
 vi.mock('@/app/editor/ai-panel', () => ({ AiPanel: () => null }))
@@ -58,6 +68,7 @@ vi.mock('@/app/editor/lifecycle-actions', () => ({
 beforeAll(loadParts, 60_000)
 beforeEach(() => {
   let version = 7
+  publish.mockReset().mockResolvedValue({ ok: true, version: 3, releaseId: 'r', status: 'LIVE', storagePrefix: null, hostname: 'lamps.example.com' })
   save.mockReset().mockImplementation(async (_page: string, _locale: string, _base: number, data: unknown) => {
     const answer = fromPuckData(JSON.parse(JSON.stringify(data)), FULL_BLOCK_REGISTRY)
     return answer.ok ? { ok: true, draftVersion: ++version } : answer
@@ -478,5 +489,266 @@ describe('Pricing: the button of the message reaches the text with another plan 
     await press(SAVE.en)
     await settle(200)
     expect(document.querySelector('[data-save-problem]')).toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------- the message of a refused save speaks as the settings do
+
+const TOLD = { en: windowEn.tooLongOne, 'zh-CN': windowZh.tooLongOne } as const
+/** The name of the field in the message, without the sentence around it */
+const fieldTold = (lang: Lang): string => {
+  const said = document.querySelector('[data-save-problem] p')?.textContent ?? ''
+  const pattern = TOLD[lang]
+    .replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+    .replace('{field}', '(?<field>.+)')
+    .replace('{section}', '.+')
+  return new RegExp(pattern).exec(said)?.groups?.field ?? ''
+}
+/** Names in a path with no number between them, and the same parts of the message */
+const keyRuns = (place: string) => place.split(/\.\*(?:\.|$)/).filter((part) => part !== '')
+const wordRuns = (told: string) => told.split(/\s*\d+\s*/).filter((part) => part !== '')
+/** Keys of the code that the message shows. A word such as `rows` may stand in a name ("Table rows") but not for one. */
+const keysShown = (place: string, told: string): string[] => {
+  const runs = keyRuns(place)
+  return wordRuns(told.replaceAll('Table rows', 'Table')).flatMap((words, n) => {
+    const keys = (runs[n] ?? '').split('.')
+    return keys.filter((key, at) => {
+      if (/[A-Z]/.test(key)) return new RegExp(`\\b${key}\\b`).test(words)
+      if (keys.length === 1) return words.trim() === key
+      return words.split(/\s+/).some((word) => word === key) && (at === 0 ? words.startsWith(key) : at === keys.length - 1 ? words.endsWith(key) : true)
+    })
+  })
+}
+
+/** Every text with a limit that stands in a list, at any depth, by block */
+const inLists = FULL_BLOCK_REGISTRY.list().flatMap((def) => {
+  const places = textsOf(def).filter((place) => place.split('.').includes('*') && limitAt(jsonOf(def.props), place.split('.')) !== undefined)
+  return places.length > 0 ? [[def.type, def, places] as const] : []
+})
+
+it('finds the texts inside the lists, and the lists inside their entries', () => {
+  const all = inLists.flatMap(([type, , places]) => places.map((place) => `${type}.${place}`))
+  for (const name of [
+    'ComparisonTable.columns.*',
+    'ComparisonTable.rows.*.values.*',
+    'Purchase.options.*.values.*',
+    'Catalog.filterGroups.*.options.*',
+    'GlobalTrade.configOptions.*.choices.*',
+    'Showcase.tabs.*.bullets.*',
+    'Pricing.plan.tiers.*.features.*',
+    'Breadcrumb.items.*.link.href',
+  ])
+    expect(all).toContain(name)
+})
+
+describe.each(LANGS)('the message of a refused save, %s', (lang) => {
+  it.each(inLists)('%s: names a text in a list with the words of the settings, and shows no key', { timeout: 120_000 }, async (_type, def, places) => {
+    const faults: string[] = []
+    const keys = new Set(places.flatMap((place) => place.split('.')))
+    let opened = false
+    for (const place of places) {
+      const path: Path = place.split('.').map((key) => (key === '*' ? 0 : key))
+      const good = filled(def).find((props) => typeof at(props, path) === 'string')
+      if (!good) throw new Error(`no example of ${def.type}.${place}`)
+      const long = 'v'.repeat((limitAt(jsonOf(def.props), place.split('.')) as number) + 3)
+      const props = put(good, path, long)
+      if (opened) await restore({ ...props, id: 's0' })
+      else await open(def, props, lang)
+      opened = true
+      await press(SAVE[lang])
+      await settle(50)
+      const told = fieldTold(lang)
+      const fault = (what: string) => faults.push(`${place} is called “${told}”: ${what}`)
+      if (told === '') {
+        fault('the message names no field')
+        continue
+      }
+      if (lang === 'zh-CN') for (const words of wordRuns(told)) if (!/\p{Script=Han}|URL|Logo/u.test(words)) fault(`${words} is not Chinese`)
+
+      // what the settings call the box, and the lists and links around it
+      const box = () => fieldsIn(setting(String(path[0]))).find((one) => one.value === long)
+      for (let tries = 0; tries < 2 && !box(); tries++) {
+        const rows = setting(String(path[0])).querySelectorAll('[data-dnd-container] > div')
+        if (rows[tries]) await openRow(rows[tries] as Element)
+      }
+      const shown = box()
+      const line = place.endsWith('*')
+      const names = (shown ? [...(line ? [] : [nameOf(shown)]), ...groupsAround(shown).map(nameOf)] : [])
+        .map((name) => name.replace(/\s*\(.*\)$/, ''))
+        .filter((name) => name !== '' && !keys.has(name))
+      for (const name of names) if (!told.toLowerCase().includes(name.toLowerCase())) fault(`the settings say ${name}`)
+      // a name of the settings may hold a word that is also a key
+      const others = names.reduce((rest, name) => rest.replaceAll(name, '-'), told)
+      for (const key of keysShown(place, others)) fault(`shows the key ${key}`)
+    }
+    expect(faults).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------- nothing says "saved" while a number is not
+
+/** The autosave waits two seconds */
+const AUTOSAVE = 2_300
+const status = () => document.querySelector('[data-autosave-status]')
+const SAVED = { en: windowEn.saved, 'zh-CN': windowZh.saved } as const
+const warnsOnLeaving = () => {
+  const event = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(event)
+  return event.defaultPrevented
+}
+const publishNow = async () => {
+  await leave()
+  await click(editorWindow().querySelector('[data-prominent-cta="publish"]'))
+  await settle(400)
+}
+/** What the bar and the messages say, not the settings */
+const announced = () => [...document.querySelectorAll('[data-publish-line], [data-sonner-toast]')].map((one) => one.textContent ?? '').join('\n')
+
+describe.each(numbers)('%s: a number that is not stored', (_name, def, list, key, schema) => {
+  const TOO_MUCH = String((schema.maximum ?? 99) + 5)
+  const first = { type: 'Heading', props: { ...structuredClone(defOf('Heading').defaults as object), text: 'Lamps', id: 'top' } }
+  const onLeave = vi.fn()
+  const begin = async (lang: Lang = 'en', numbersThere = [2, 3]) => {
+    onLeave.mockReset()
+    const { props, entry } = exampleWith(def, list, key)
+    const one = at(props, entry) as Entry
+    const made = { ...props, [list]: numbersThere.map((number) => ({ ...structuredClone(one), [key]: number })) }
+    const page = pageOf(def, made)
+    await openEditor({ page: { ...page, content: [first, ...page.content] }, locale: lang, props: { uiLocale: lang, onLeaveEditor: onLeave } })
+    await select(1)
+    expect(status()?.textContent).toBe(SAVED[lang])
+  }
+  const typed = async (text: string, n = 0) => {
+    await typeNumber(numberBoxes(list)[n] as HTMLInputElement, text)
+    await settle()
+  }
+  const now = () => ((at(stored(1), [list]) ?? []) as Entry[]).map((entry) => entry[key])
+  const waits = (lang: Lang = 'en') => {
+    expect(status()?.textContent).not.toBe(SAVED[lang])
+    expect(status()?.getAttribute('data-autosave-status')).toBe('problem')
+  }
+  const normal = (lang: Lang = 'en') => {
+    expect(status()?.textContent).toBe(SAVED[lang])
+    expect(status()?.getAttribute('data-autosave-status')).toBe('saved')
+    expect(warnsOnLeaving()).toBe(false)
+  }
+
+  it.each(LANGS.flatMap((lang) => [TOO_MUCH, '0', ''].map((text) => [text, lang] as const)))(
+    '"%s": the header does not say that the draft is saved (%s)',
+    async (text, lang) => {
+      await begin(lang)
+      await typed(text)
+      expect(now()).toEqual([2, 3])
+      expect(messages(setting(list))).toHaveLength(1)
+      waits(lang)
+      // the number that was there: nothing is left to save
+      await typed('2')
+      normal(lang)
+    },
+  )
+
+  it('stays so after a save, by hand or by itself', async () => {
+    await begin()
+    await typed(TOO_MUCH)
+    await leave()
+    await press(SAVE.en)
+    await settle(200)
+    waits()
+    await dispatch({
+      type: 'replace',
+      destinationIndex: 0,
+      destinationZone: ROOT_ZONE,
+      data: { ...first, props: { ...first.props, text: 'Lamps for streets' } },
+    })
+    await settle(AUTOSAVE)
+    expect(JSON.stringify(save.mock.lastCall?.[3])).toContain('Lamps for streets')
+    expect(numberBoxes(list)[0]?.value).toBe(TOO_MUCH)
+    waits()
+  })
+
+  it('stops Publish with the name of its section, and leaving asks first', async () => {
+    await begin()
+    await typed(TOO_MUCH)
+    expect(warnsOnLeaving()).toBe(true)
+    await publishNow()
+    expect(publish).not.toHaveBeenCalled()
+    expect(announced()).toContain(sectionName(def.type, 'en'))
+    await click(editorWindow().querySelector('[data-editor-close]'))
+    await settle()
+    expect(onLeave).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="alertdialog"], [role="dialog"]')).not.toBeNull()
+  })
+
+  it.each([
+    ['a valid number', async () => typed('4'), [4, 3]],
+    ['its entry was deleted', async () => pressOn(() => entryButton(list, 'remove')), [3]],
+  ] as const)('after %s the page is saved, published and left as ever', async (_what, putRight, after) => {
+    await begin()
+    await typed(TOO_MUCH)
+    waits()
+    await putRight()
+    await settle(AUTOSAVE)
+    expect(now()).toEqual(after)
+    expect(messages(setting(list))).toEqual([])
+    normal()
+    await publishNow()
+    await until(() => document.querySelector('[data-publish-line="live"]') !== null, 'publishing')
+    expect(publish).toHaveBeenCalledTimes(1)
+    const sent = publish.mock.calls[0]?.[0].content[1].props[list] as Entry[]
+    expect(sent.map((entry) => entry[key])).toEqual(after)
+    await click(editorWindow().querySelector('[data-editor-close]'))
+    await until(() => onLeave.mock.calls.length > 0, 'leaving')
+  })
+
+  it('two of them: the header waits until both are put right', async () => {
+    await begin()
+    await typed(TOO_MUCH, 0)
+    await typed(TOO_MUCH, 1)
+    await typed('2', 0)
+    waits()
+    await typed('3', 1)
+    normal()
+  })
+
+  it('nothing waits for a section that was deleted', async () => {
+    await begin()
+    await typed(TOO_MUCH)
+    waits()
+    await leave()
+    await dispatch({ type: 'remove', index: 1, zone: ROOT_ZONE })
+    await settle(AUTOSAVE)
+    normal()
+  })
+
+  it.each([
+    [
+      'its section was closed and opened again',
+      async () => {
+        await select(0)
+        const closed = status()?.getAttribute('data-autosave-status')
+        await select(1)
+        return closed
+      },
+    ],
+    [
+      'its entry was moved',
+      async () => {
+        await pressOn(() => entryButton(list, 'move-down'))
+        await settle(AUTOSAVE)
+        return status()?.getAttribute('data-autosave-status')
+      },
+    ],
+  ])('the header and the boxes agree after %s', async (_what, act) => {
+    await begin()
+    await typed(TOO_MUCH)
+    waits()
+    await leave()
+    const said = await act()
+    const shown = numberBoxes(list).map((box) => box.value)
+    const open = shown.some((text, n) => text !== String(now()[n]))
+    expect(said).toBe(open ? 'problem' : 'saved')
+    expect(messages(setting(list))).toHaveLength(open ? 1 : 0)
+    if (open) waits()
+    else normal()
   })
 })
