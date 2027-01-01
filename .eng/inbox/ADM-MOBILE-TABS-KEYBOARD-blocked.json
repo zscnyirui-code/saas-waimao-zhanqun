@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MOBILE-TABS-KEYBOARD",
+      "title": "手机后台横排分类标签允许键盘单点进入与左右循环切换",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "fps": [],
+      "accept": "仅修 M02、M10、M11、M12 原 MobileCollectionView 横排标签：Tab 只停当前选中项，左右方向键按 DOM 顺序循环移动焦点并立即选中；保留原点击、上下键滚动和中英文三态，独立真实组件合成回归。不动 M06、M13、原锁、视觉、文案、业务数据或接口。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-TABS-KEYBOARD",
+      "text": "未完成，仅阻塞草稿。MWG: tabs、accessibility；参考 W3C APG 横排键盘约定。新验收原版 8/32，修后 32/32，所测 12 文件共 236/237；类型、格式通过。云端 Chromium 320/390/1440 中英四页共 24 组，核实单一停靠、左右循环、原生上下键、点击未选项及询盘模板零预取，不替代门禁。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "询盘模板旧冻结用例与横排分类唯一 Tab 停靠冲突",
+      "detail": "adm-inq-reply-templates.test.ts:145 选择 M02 第二个未选标签；第 115 行通用点击助手在点击前要求 tabIndex >= 0。新冻结验收要求此时为 -1，只有选中项为 0。两套验收及锁未修改。",
+      "needs": "请验收维护者按冻结规则提供兼容的真实交互验收方案，保留标签可点击及切换时模板零预读断言。门禁通过前不转正式、不合并。",
+      "affects": [
+        "ADM-MOBILE-TABS-KEYBOARD"
+      ]
+    }
+  ]
+}
