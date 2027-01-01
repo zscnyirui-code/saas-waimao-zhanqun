@@ -21,8 +21,11 @@ import { z } from 'zod'
 import { fromPuckData } from '@/editor/puck-data'
 import { sampleProps } from '@/editor/section-catalog'
 import { walkAll } from '@/editor/tree'
+import { companyNameFor, loadCompanyNames } from './company-names.ts'
+import { buildDefaultCompliancePage } from './merchant-site-compile.ts'
 import { starterProductList } from './onboarding-generate.ts'
 import { countInquiryEntries, displayFactValue, insertVersion } from './pages.ts'
+import { storedAtSetup } from './published-company-names.ts'
 import type { AdminSession } from './session.ts'
 
 // Each pair meets 4.5:1.
@@ -233,6 +236,33 @@ function demoStartersOf(type: string, kind: TemplateSuitePageKind, locale: SiteL
   return made
 }
 
+const SEED_LOCALES = ['en', 'zh-CN', 'zh-TW'] as const satisfies readonly SiteLocale[]
+
+/** The headings sign-up and the setup wizard may have written: the company's name in each language */
+async function seedHeadlines(tx: Tx): Promise<ReadonlySet<string>> {
+  const source = await loadCompanyNames(tx)
+  if (!source) return new Set()
+  return new Set([storedAtSetup(source.legal_name), ...SEED_LOCALES.map((locale) => companyNameFor(source, locale))])
+}
+
+/**
+ * The opening or form of sign-up and of the wizard, as they left it. A demo brings its own, often inside a grid where these
+ * cannot take its place. A look, a setting or a word of the merchant's makes the section theirs.
+ */
+function isUntouchedSeed(block: Section, seeded: ReadonlySet<string>): boolean {
+  const { id, _variant, look } = block.props as Record<string, unknown>
+  if (_variant !== undefined || look !== undefined) return false
+  const own = bare(block)
+  if (id === 'company-hero' && block.type === 'Hero')
+    return seeded.has(String(own.headline)) && sameContent(own, { headline: own.headline, media: { kind: 'none' }, align: 'start' })
+  return (
+    block.type === 'InquiryForm' &&
+    (['HOME', 'CONTACT'] as const).some((page) =>
+      SEED_LOCALES.some((l) => buildDefaultCompliancePage(page, l).content.some((seed) => seed.props.id === id && sameContent(own, bare(seed)))),
+    )
+  )
+}
+
 /**
  * A section an earlier template or demo, or the shop's set-up, put on the page and nobody has touched since. Anything the merchant wrote, styled or hid
  * makes it theirs, and theirs is never taken away.
@@ -312,8 +342,10 @@ export function buildTemplateLocalePageData(params: {
   readonly rearrangeBlocks: boolean
   /** the page is built from this demo instead of from the template's blocks */
   readonly demo?: BuiltinDemo
+  /** the company's names, by which a demo knows the opening that set-up wrote */
+  readonly seeded?: ReadonlySet<string>
 }): PageData {
-  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks, demo } = params
+  const { industry, pageMeta, templateBlocks, existingPage, locale, rearrangeBlocks, demo, seeded = new Set<string>() } = params
   const isZh = locale.startsWith('zh')
   const industrySlug = industry.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'suite'
   if (existingPage && !rearrangeBlocks) {
@@ -323,7 +355,7 @@ export function buildTemplateLocalePageData(params: {
   const usedIds = new Set<string>()
   const existingByType = new Map<string, PageData['content'][number][]>()
   const existingTopLevel = (existingPage && Array.isArray(existingPage.content) ? existingPage.content : []).filter(
-    (blk) => !isUntouchedStarter(blk, pageMeta, locale),
+    (blk) => !isUntouchedStarter(blk, pageMeta, locale) && !(demo && isUntouchedSeed(blk, seeded)),
   )
 
   if (existingPage) {
@@ -475,8 +507,9 @@ function planTemplateSuite(params: {
   readonly rows: readonly SuitePageRow[]
   readonly siteLocales: readonly SiteLocale[]
   readonly rearrangeBlocks: boolean
+  readonly seeded: ReadonlySet<string>
 }): PlannedPage[] {
-  const { design, rows, siteLocales, rearrangeBlocks } = params
+  const { design, rows, siteLocales, rearrangeBlocks, seeded } = params
   const taken = new Set<string>()
   return TEMPLATE_SUITE_PAGES.map((meta) => {
     const templateBlocks = design.template?.pages.find((p) => p.kind === meta.kind)?.blocks ?? []
@@ -493,6 +526,7 @@ function planTemplateSuite(params: {
       const next = buildTemplateLocalePageData({
         industry: design.industry,
         demo: design.demo,
+        seeded,
         pageMeta: meta,
         templateBlocks,
         existingPage: own,
@@ -538,7 +572,7 @@ async function materializeTemplateSuitePagesInTx(params: {
   const design: SiteDesign | undefined = demo ? { industry: demo.industry, demo } : template && { industry: template.industry, template }
   if (!design) return
   const rows = await suitePageRows(tx, session, siteId, true)
-  const changes = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks }).filter((p) => p.changed)
+  const changes = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks, seeded: await seedHeadlines(tx) }).filter((p) => p.changed)
 
   // their next save would be refused, and what they are typing lost with it
   const others = await editorsAtWork(
@@ -642,9 +676,10 @@ export async function previewSiteTemplates(
     const shown = siteLocales.find((l) => l === locale) ?? (siteLocales[0] as SiteLocale)
     const rows = await suitePageRows(tx, session, siteId, false)
     const touched = new Set<string>()
+    const seeded = await seedHeadlines(tx)
 
     const outcome = (design: SiteDesign, themeId: string): DesignOutcome => {
-      const pages = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks: true })
+      const pages = planTemplateSuite({ design, rows, siteLocales, rearrangeBlocks: true, seeded })
       const count = { kept: 0, restyled: 0, replaced: 0, addedSections: 0, addedPages: 0 }
       for (const { meta, existing, before, doc, changed } of pages) {
         if (!existing) {
@@ -654,7 +689,7 @@ export async function previewSiteTemplates(
         if (changed) touched.add(existing.id)
         const next = doc.locales[shown]?.content ?? []
         const was = before?.locales[shown]?.content ?? []
-        const own = was.filter((block) => !isUntouchedStarter(block, meta, shown))
+        const own = was.filter((block) => !isUntouchedStarter(block, meta, shown) && !(design.demo && isUntouchedSeed(block, seeded)))
         const looks = new Map(next.map((block) => [block.props.id, lookOf(block)]))
         count.kept += own.length
         count.restyled += own.filter((block) => looks.get(block.props.id) !== lookOf(block)).length
