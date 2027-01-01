@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "created_at": "2027-01-01T03:52:13.926Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c1-block-place.test.ts",
+      "sha256": "38cc9f9f0dc6d383079f28117d7156aed1ae7343003e01c72471d756a0dec84b"
+    },
+    {
+      "path": "apps/renderer/tests/w2-grid-review.test.ts",
+      "sha256": "26c96ba647067abb2c266c62912cec9e74e536ab35a3929162384991f9f48ebc"
+    },
+    {
+      "path": "apps/renderer/tests/w2-grid-review2.test.ts",
+      "sha256": "dbefa1b26c756edadee5dc378078e7e6b9954868ee7e19d5aa688f00e152fc8d"
+    },
+    {
+      "path": "apps/admin/tests/c3-grid-size-window.test.ts",
+      "sha256": "99e27666f6aa21eb9c3d3ff646a78d411925313e433d6abbf1c2e0b60a6cfff6"
+    },
+    {
+      "path": "apps/admin/tests/c3-grid-size.test.ts",
+      "sha256": "5d9a3062383a65235e78982432d6499159c9ed795228819ebacdae783c8f78ec"
+    },
+    {
+      "path": "apps/admin/tests/w2-grid-review.test.ts",
+      "sha256": "fe45dd0067f61e9afa30089dc601e0f8740d2f27a5c0e516f9d7d46cdb26fbc5"
+    },
+    {
+      "path": "apps/admin/tests/w2-grid-review2.test.ts",
+      "sha256": "969164de426cffdc98c54a96fb8f6c091f7db415c3c99fe8d42c3b3adc2cd2a8"
+    }
+  ]
+}

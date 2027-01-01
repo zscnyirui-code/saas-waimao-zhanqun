@@ -4,6 +4,7 @@
 import { AppError, isSiteLocale, type SiteLocale, scanFactRefs } from '@platform/core'
 import { parseIndustry } from '@platform/core/industries'
 import type { Db, Tx } from '@platform/db'
+import { blockDevices } from '@platform/renderer/block-devices'
 import { BUILTIN_DEMOS, type BuiltinDemo, type DemoBlock, demoSection, getBuiltinDemo, lookProps, TRADE_HEADLINES } from '@platform/renderer/builtin-demos'
 import { type BuiltinSiteTemplate, FULL_BUILTIN_SITE_TEMPLATES, type SiteTemplateId, type TemplateBlockRef } from '@platform/renderer/builtin-site-templates'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
@@ -12,6 +13,8 @@ import {
   applyOverrides,
   checkContrast,
   coreRegistry,
+  DEVICES,
+  type Device,
   normalizeStoredDocument,
   type PageData,
   type PageType,
@@ -289,13 +292,37 @@ function isUntouchedStarter(block: Section, pageMeta: TemplateSuitePageDescripto
 /** The sections a demo may put where the shop already asks visitors to write */
 const FORM_TYPES: ReadonlySet<string> = new Set(['InquiryForm', 'ContactForm', 'Consult', 'InquiryCart'])
 const slotsOf = (type: string): readonly string[] => FULL_BLOCK_REGISTRY.get(type)?.slots ?? []
-/** Whether a buyer sees a form here: a hidden section takes everything inside it along */
-const asks = (content: readonly Section[]): boolean =>
+/** The kinds of device this section is still on, out of those its containers are on; none once it is hidden */
+const devicesOf = (block: Section, around: readonly Device[] = DEVICES): readonly Device[] => {
+  const props = block.props as Record<string, unknown>
+  if (props.hidden === true) return []
+  const own = blockDevices(props._devices)
+  return around.filter((device) => !own[device]?.hide)
+}
+/** Whether a buyer sees a form here on some device: a hidden section takes everything inside it along */
+const asks = (content: readonly Section[], around: readonly Device[] = DEVICES): boolean =>
   content.some((block) => {
+    const on = devicesOf(block, around)
+    if (on.length === 0) return false
     const props = block.props as Record<string, unknown>
-    if (props.hidden === true) return false
-    return FORM_TYPES.has(block.type) || slotsOf(block.type).some((slot) => asks((props[slot] ?? []) as Section[]))
+    return FORM_TYPES.has(block.type) || slotsOf(block.type).some((slot) => asks((props[slot] ?? []) as Section[], on))
   })
+
+/** Whether a buyer sees an opening here on some device, the section itself or one inside it */
+const opens = (block: Section, around: readonly Device[] = DEVICES): boolean => {
+  const on = devicesOf(block, around)
+  if (on.length === 0) return false
+  const props = block.props as Record<string, unknown>
+  return block.type === 'Hero' || slotsOf(block.type).some((slot) => ((props[slot] ?? []) as Section[]).some((child) => opens(child, on)))
+}
+/** The opening in a demo's section, which may stand inside a grid */
+const heroOf = (block: DemoBlock): DemoBlock | undefined =>
+  block.type === 'Hero'
+    ? block
+    : Object.values(block.children ?? {})
+        .flat()
+        .map(heroOf)
+        .find((found) => found !== undefined)
 
 /** A new section of a demo without its forms, for a page whose owner already asks */
 function withoutForms(section: Section): Section {
@@ -311,13 +338,17 @@ function withoutForms(section: Section): Section {
 interface WantedSection {
   readonly type: string
   readonly look: Record<string, string>
+  /** set on a demo's section that opens the page: the look it gives its opening */
+  readonly opening?: Record<string, string>
   readonly create: (baseId: string, usedIds: Set<string>) => Section | null
 }
 
 function demoWanted(demo: BuiltinDemo, block: DemoBlock, pageMeta: TemplateSuitePageDescriptor, locale: SiteLocale): WantedSection {
+  const hero = heroOf(block)
   return {
     type: block.type,
     look: lookProps(block),
+    ...(hero ? { opening: lookProps(hero) } : {}),
     create: (baseId, usedIds) => {
       const section = demoSection(
         block,
@@ -400,17 +431,39 @@ export function buildTemplateLocalePageData(params: {
   const content: Section[] = []
   const merchantAsks = asks(existingTopLevel)
 
+  // The merchant's own opening stands where the demo's would, also where that one sits in a grid; one of theirs that
+  // holds their opening comes whole. A grid of theirs without one is never taken for the demo's opening.
+  // A template opens with a plain Hero and finds one of the merchant's by itself, but not one that a demo put in a grid.
+  const first = existingTopLevel.find((blk) => opens(blk))
+  const fromDemo = first !== undefined && first.type !== 'Hero' && String(first.props.id).startsWith('tpl-')
+  const openingIdx = wanted.findIndex((ref) => (demo ? ref.opening : fromDemo && ref.type === 'Hero'))
+  const mine = openingIdx < 0 ? undefined : first
+  if (mine) {
+    const bucket = existingByType.get(mine.type) as Section[]
+    bucket.splice(bucket.indexOf(mine), 1)
+  }
+  /** A section of the merchant's in the design's look: what it says stays */
+  const dressed = (block: Section, look: Record<string, string>): Section =>
+    Object.entries(look).some(([key, value]) => (block.props as Record<string, unknown>)[key] !== value)
+      ? { ...block, props: { ...block.props, ...look } as Section['props'] }
+      : block
+
   wanted.forEach((ref, idx) => {
     const bType = ref.type
-    const bucket = existingByType.get(bType)
+    const opening = idx === openingIdx
+    if (opening && mine) {
+      consumedRefs.add(mine)
+      content.push(mine.type === 'Hero' ? dressed(mine, ref.opening ?? {}) : mine)
+      return
+    }
+    const bucket = opening ? undefined : existingByType.get(bType)
     // for a demo, what the merchant hid stays hidden at the end and does not stand in for the demo's own section
-    const at = bucket?.findIndex((blk) => !demo || (blk.props as Record<string, unknown>).hidden !== true) ?? -1
+    const at = bucket?.findIndex((blk) => !demo || devicesOf(blk).length > 0) ?? -1
     const reused = at < 0 ? undefined : bucket?.splice(at, 1)[0]
     if (reused) {
       consumedRefs.add(reused)
       // Merchant content stays; the design's look is what a switch changes.
-      const changes = Object.entries(ref.look).some(([key, value]) => (reused.props as Record<string, unknown>)[key] !== value)
-      content.push(changes ? { ...reused, props: { ...reused.props, ...ref.look } as Section['props'] } : reused)
+      content.push(dressed(reused, ref.look))
       return
     }
     // a demo's page asks through its one form, unless the merchant's own already does

@@ -20,6 +20,8 @@ describe('#54 mobile funnel stored counts', () => {
     vi.stubEnv('DATABASE_URL', 'postgres://configured')
     tdb = await createTestDb()
     browser.getDb.mockResolvedValue(createEntryDb(tdb.appDriver, 'admin'))
+    // the events below may fall in last month; a new database only has partitions from the current month on
+    await tdb.admin.exec("SELECT analytics_event_create_partition((now() AT TIME ZONE 'UTC')::date - 20)")
     await tdb.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
       for (const slug of ['acme', 'other']) {
@@ -42,7 +44,7 @@ describe('#54 mobile funnel stored counts', () => {
         )
       for (const age of [1, 50])
         await tx.query(`INSERT INTO deal (tenant_id, title, created_at) VALUES ($1, 'd', now() - make_interval(days => $2))`, [acme?.tenantId, age])
-      // 2 page views today, 1 ten days ago, 3 twenty days ago (event partitions start at the current month, so none older)
+      // 2 page views today, 1 ten days ago, 3 twenty days ago
       for (const [age, count] of [
         [0, 2],
         [10, 1],

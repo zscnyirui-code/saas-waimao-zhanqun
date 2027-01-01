@@ -68,7 +68,7 @@ export function DemoGallery({
             <div className="space-y-2 p-4">
               <p className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-brand-strong">{card.trade}</span>
-                <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{sampleLabel}</span>
+                <span className="inline-flex rounded-[var(--radius-pill)] bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-ink">{sampleLabel}</span>
               </p>
               <h3 className="text-lg font-bold text-ink">{card.name}</h3>
               <a
