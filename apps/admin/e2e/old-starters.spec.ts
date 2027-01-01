@@ -95,15 +95,16 @@ test('opening shows the samples and one note, and stores nothing', async ({ page
   await page.waitForTimeout(5_000)
   expect(await versionNow(context, own.id), 'the stored version').toBe(before)
 
-  // leaving now asks first, and leaves the page as it was
-  const asked = page.waitForEvent('dialog', { timeout: 15_000 })
-  // a browser asks only after the person has done something on the page
+  // only samples wait, nothing of the merchant's own: leaving asks nothing, and leaves the page as it was
+  const asked: string[] = []
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.type())
+    void dialog.accept()
+  })
+  // a browser would ask only after the person has done something on the page
   await page.locator('[data-editor-tool="pages"]').click()
-  const leaving = page.reload().catch(() => null)
-  const dialog = await asked
-  expect(dialog.type()).toBe('beforeunload')
-  await dialog.accept()
-  await leaving
+  await page.reload()
+  expect(asked).toEqual([])
   expect(await versionNow(context, own.id), 'the stored version after leaving').toBe(before)
 })
 

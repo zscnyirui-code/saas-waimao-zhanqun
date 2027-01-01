@@ -107,12 +107,13 @@ describe('opening', () => {
     expect(notes('en', 1)[0]).toMatch(/(?<!\d)1 example section\b/i)
   })
 
-  it('stores and publishes nothing by itself, though the page is not saved', async () => {
+  it('stores and publishes nothing by itself, and holds nobody back who only looked', async () => {
     await openEditor({ page: STORED })
     expect(content()).toEqual(blocksOf(CURRENT))
     // longer than the autosave waits after a change
     await settle(AUTOSAVE_DEBOUNCE_MS + 800)
-    expect(asksBeforeLeaving()).toBe(true)
+    // nothing of the merchant's own would be lost
+    expect(asksBeforeLeaving()).toBe(false)
     await closeEditor()
     await settle(50)
     expect(server.save).not.toHaveBeenCalled()
