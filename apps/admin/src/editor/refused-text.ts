@@ -3,6 +3,7 @@
 import type { Data } from '@puckeditor/core'
 import type { JSONContent } from '@tiptap/react'
 import { createContext } from 'react'
+import { valueAt } from './inline-edit.ts'
 import type { RichTextProblem } from './rich-text-tiptap.ts'
 import { type AnyBlock, walkAll } from './tree.ts'
 
@@ -52,8 +53,9 @@ export function refusedAtEntry(
 }
 
 /**
- * What waits in the entries of a list after its editor changed it: it moves with its entry (the same object in `after`),
- * stays with an entry that was rewritten in place, and goes with one that was taken out.
+ * What waits in the entries of a list after its editor changed it: it moves with its entry (the same object in `after`) and
+ * goes with one that was taken out. An entry rewritten in place is left to `overtakenRefusals`: the editor of a list hears of
+ * the page late, so only the page itself says what an entry holds now.
  */
 export function followEntries(
   refused: ReadonlyMap<string, RefusedText>,
@@ -69,8 +71,7 @@ export function followEntries(
     if (was < 0) continue
     const now = after.indexOf(before[was])
     if (now >= 0) next.set(id, { ...one, entry: { ...one.entry, at: now } })
-    else if (after.length === before.length) next.set(id, { ...one, base: JSON.stringify(after[was]), entry: { ...one.entry, at: was } })
-    else next.delete(id)
+    else if (after.length !== before.length) next.delete(id)
   }
   return next
 }
@@ -109,7 +110,7 @@ function entryAfter(held: RefusedText, was: unknown, is: unknown): RefusedText |
   const before = was.map((item) => JSON.stringify(item))
   if (now.length === before.length && now.every((item, place) => place === at || item === before[place])) {
     // rewritten where it is: it stays unless the very text it waits for was changed
-    const value = (item: unknown): string | undefined => JSON.stringify((item as Record<string, unknown> | null)?.[entry.key])
+    const value = (item: unknown): string | undefined => JSON.stringify(valueAt(item, entry.key.split('.')))
     return value(items[at]) === value(was[at]) ? { ...held, base: now[at] as string, entry: { ...entry, at } } : null
   }
   const copies = (all: string[]): number => all.filter((item) => item === held.base).length

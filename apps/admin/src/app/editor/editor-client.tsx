@@ -51,7 +51,7 @@ import {
 } from '@/editor/save-problem'
 import { sectionName } from '@/editor/section-catalog'
 import { counterFrom } from '@/editor/text-limit'
-import { deepEqual } from '@/editor/tree'
+import { deepEqual, findBlockById } from '@/editor/tree'
 import type { EditorAiStatus } from '@/server/ai-proposer'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, saveDraftAction } from './actions'
@@ -363,11 +363,24 @@ export function EditorClient({
   const hasUnsavedChanges = edit > cleanEdit || autosaveState.kind === 'dirty' || autosaveState.kind === 'error'
   // formatted texts the site cannot take: they wait in their sections and are part of no draft
   const [refusedByKey, setRefusedByKey] = useState<ReadonlyMap<string, RefusedText>>(new Map())
+  /** text that was never saved does not go without a word */
+  const tellDropped = useCallback(
+    (type: string) => {
+      const name = sectionName(type, uiLocale)
+      pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
+    },
+    [pushToast, uiLocale, windowCopy],
+  )
   const refused = useMemo<RefusedTexts>(
     () => ({
       get: (blockId, field) => refusedByKey.get(refusedKey(blockId, field)),
       atEntry: (blockId, list, items, at, key) => refusedAtEntry(refusedByKey, blockId, list, items, at, key),
-      follow: (blockId, list, before, after) => setRefusedByKey((now) => followEntries(now, blockId, list, before, after)),
+      follow: (blockId, list, before, after) => {
+        // an entry that was taken out takes what waited in it along
+        const kept = followEntries(refusedByKey, blockId, list, before, after)
+        if (kept.size < refusedByKey.size) tellDropped(findBlockById(data, blockId)?.type ?? '')
+        setRefusedByKey((now) => followEntries(now, blockId, list, before, after))
+      },
       put: (text) => setRefusedByKey((now) => new Map(now).set(refusedKey(text.blockId, text.field), text)),
       drop: (blockId, field) =>
         setRefusedByKey((now) => {
@@ -377,7 +390,7 @@ export function EditorClient({
           return next
         }),
     }),
-    [refusedByKey],
+    [refusedByKey, data, tellDropped],
   )
   // the box takes the text as it is now, so the words that waited in it go: the merchant hears it, open box or not
   const dataBefore = useRef(data)
@@ -391,10 +404,9 @@ export function EditorClient({
         continue
       }
       refused.drop(text.blockId, text.field)
-      const name = sectionName(type, uiLocale)
-      pushToast({ tone: 'warn', message: windowCopy.rtDropped.replace('{name}', () => name), durationMs: RESULT_TOAST_MS })
+      tellDropped(type)
     }
-  }, [data, refusedByKey, refused, pushToast, uiLocale, windowCopy])
+  }, [data, refusedByKey, refused, tellDropped])
   const leaveGuard = useUnsavedLeaveGuard({
     dirty: hasUnsavedChanges || pendingRefusals(refusedByKey, data).length > 0,
     currentPath: '/editor',
