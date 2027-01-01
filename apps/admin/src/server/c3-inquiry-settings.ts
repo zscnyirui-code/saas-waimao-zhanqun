@@ -273,9 +273,7 @@ export async function compileSitePreviewWithPersistedInquirySettings(params: {
   const assetFiles: Record<string, { content: string }> = {
     [plan.hashedCssPath]: { content: plan.cssContent },
   }
-  if (plan.hashedInteractiveJsPath && plan.jsContent !== null) {
-    assetFiles[plan.hashedInteractiveJsPath] = { content: plan.jsContent }
-  }
+  for (const [path, content] of plan.scripts) assetFiles[path] = { content }
 
   return {
     html: inlineAssets(out.html, assetFiles),
