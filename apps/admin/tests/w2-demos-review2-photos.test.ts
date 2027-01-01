@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A shop that takes a demo gets its photos along with its design, never its words: where the library draws a stand-in for goods,
-// stories and the works, a starter photo of the demo's own trade stands, whatever industry the shop is registered under: sign-up
+// stories and the works, a starter photo from the gallery's list for the demo's trade stands, whatever industry the shop is registered under: sign-up
 // registers nearly every shop as lighting. The library, the ten templates and whatever the owner made stay as they are. Real
 // database, real save, real publish.
 import { createHash, randomUUID } from 'node:crypto'
@@ -170,6 +170,29 @@ const wordsStored = (content: readonly Section[]) => JSON.stringify(content, (ke
 const section = (type: string, id: string, props: Record<string, unknown>): Section =>
   ({ type, props: { ...structuredClone(FULL_BLOCK_REGISTRY.get(type)?.defaults ?? {}), ...props, id, _v: 1 } }) as unknown as Section
 
+const GOODS = { ProductGrid: '.block-productgrid', RelatedProducts: '.block-relatedproducts', Catalog: '.block-catalog', CategoryGrid: '.block-categorygrid' }
+/** The photos of each section of goods on the public site of a demo, by page, section type and place among those */
+async function publicGoods(demo: BuiltinDemo): Promise<Map<string, string[]>> {
+  const { demoSiteFile } = await import('../../www/src/server/demo-site.ts')
+  const goods = new Map<string, string[]>()
+  for (const { kind } of demo.pages) {
+    const box = document.createElement('div')
+    box.innerHTML = String(demoSiteFile(demo.id, DEMO_ROUTES[kind].split('/').filter(Boolean))?.body)
+    for (const [type, selector] of Object.entries(GOODS))
+      for (const [n, element] of [...box.querySelectorAll(selector)].entries()) goods.set(`${kind} ${type} ${n}`, picturesIn(element))
+  }
+  return goods
+}
+/** The gallery's goods photos for a demo: what the public sites of its trade show for goods, photos that fit any trade included */
+async function galleryList(demo: BuiltinDemo): Promise<string[]> {
+  const trade = (await loadDemos()).demos.filter((d) => d.industry === demo.industry)
+  const list = [...new Set((await Promise.all(trade.map(publicGoods))).flatMap((goods) => [...goods.values()].flat()))]
+  expect(list.length, demo.industry).toBeGreaterThanOrEqual(3)
+  for (const slug of list) expect(slug).toMatch(/^cc0-/)
+  for (const slug of MUSEUM_PIECES) expect(list).not.toContain(slug)
+  return list
+}
+
 async function publish(shop: Shop): Promise<Map<string, Element>> {
   env.session = shop
   const files = new Map<string, string>()
@@ -224,7 +247,7 @@ afterAll(async () => {
 
 describe('taking a demo', () => {
   /** Compares what was saved with the demo built from the library alone: the same words, and photos where it has drawings */
-  async function check(shop: Shop, demo: BuiltinDemo, trade: string, locales: readonly Language[] = ['en']) {
+  async function check(shop: Shop, demo: BuiltinDemo, list: readonly string[], locales: readonly Language[] = ['en']) {
     const [pages, theme] = [await pagesOf(shop), await themeOf(demo.id)]
     const wrong: string[] = []
     let photos = 0
@@ -259,7 +282,7 @@ describe('taking a demo', () => {
             if (!photo) return void wrong.push(`${where}: still draws the ${DRAWINGS.get(src) ?? src.slice(0, 40)}`)
             photos += 1
             fresh.push(photo.slug)
-            if (photo.industry !== trade) wrong.push(`${where}: a photo of ${photo.industry}, not of ${trade}`)
+            if (!list.includes(photo.slug)) wrong.push(`${where}: ${photo.slug} is not in the gallery's list for ${demo.industry}`)
             if (!existsSync(join(__dirname, '../public', photo.publicPath))) wrong.push(`${where}: ${photo.file} is not there`)
             // a photo is described by what it shows, in the page's language
             if (alt === library.pictures[i]?.alt || /\p{Script=Han}/u.test(alt) !== (locale !== 'en')) wrong.push(`${where}: calls the photo "${alt}"`)
@@ -277,19 +300,6 @@ describe('taking a demo', () => {
     return photos
   }
 
-  const GOODS = { ProductGrid: '.block-productgrid', RelatedProducts: '.block-relatedproducts', Catalog: '.block-catalog', CategoryGrid: '.block-categorygrid' }
-  /** The photos of each section of goods on the public site of a demo, by page, section type and place among those */
-  async function publicGoods(demo: BuiltinDemo): Promise<Map<string, string[]>> {
-    const { demoSiteFile } = await import('../../www/src/server/demo-site.ts')
-    const goods = new Map<string, string[]>()
-    for (const { kind } of demo.pages) {
-      const box = document.createElement('div')
-      box.innerHTML = String(demoSiteFile(demo.id, DEMO_ROUTES[kind].split('/').filter(Boolean))?.body)
-      for (const [type, selector] of Object.entries(GOODS))
-        for (const [n, element] of [...box.querySelectorAll(selector)].entries()) goods.set(`${kind} ${type} ${n}`, picturesIn(element))
-    }
-    return goods
-  }
   const withoutIds = (pages: readonly StoredPage[]) =>
     pages.map(({ route, doc }) => JSON.stringify([route, doc], (key, value) => (key === 'id' ? undefined : value)))
 
@@ -298,11 +308,11 @@ describe('taking a demo', () => {
       const demo = await demoOf(id)
       const shop = await openShop(industry)
       await choose(shop, id)
-      expect(await check(shop, demo, demo.industry)).toBeGreaterThan(0)
+      const list = await galleryList(demo)
+      expect(await check(shop, demo, list)).toBeGreaterThan(0)
 
-      // the goods are the ones the public site shows: a row with room for all of the trade's photos has each that stands there
+      // the goods are the ones the public site shows, in its order; cards it leaves out come after them, from the same list
       const [pages, theme, shownPublicly] = [await pagesOf(shop), await themeOf(id), await publicGoods(demo)]
-      const trade = STARTER_CC0_MEDIA.filter((item) => item.industry === demo.industry && !MUSEUM_PIECES.includes(item.slug)).map((item) => item.slug)
       const wrong: string[] = []
       for (const { kind } of demo.pages) {
         const content = flat(contentOf(pages, DEMO_ROUTES[kind]))
@@ -311,9 +321,8 @@ describe('taking a demo', () => {
             const here = draw(block, theme, 'en').pictures.map(({ src }) => photoOf(src)?.slug ?? src.slice(0, 40))
             const there = shownPublicly.get(`${kind} ${type} ${n}`)
             if (!there) wrong.push(`${kind} ${type}: not on the public site`)
-            for (const slug of here) if (!trade.includes(slug)) wrong.push(`${kind} ${type}: ${slug}`)
-            const missing = here.length < trade.length ? [] : (there ?? []).filter((slug) => trade.includes(slug) && !here.includes(slug))
-            if (missing.length > 0) wrong.push(`${kind} ${type}: without ${missing}`)
+            for (const slug of here) if (!list.includes(slug)) wrong.push(`${kind} ${type}: ${slug}`)
+            if (there && here.slice(0, there.length).join() !== there.join()) wrong.push(`${kind} ${type}: ${here} for ${there}`)
           }
       }
       expect(wrong).toEqual([])
@@ -361,7 +370,7 @@ describe('taking a demo', () => {
     const locales: Language[] = ['en', 'zh-CN', 'zh-TW']
     const shop = await openShop('lighting', {}, locales)
     await choose(shop, 'demo8')
-    expect(await check(shop, demo, demo.industry, locales)).toBeGreaterThan(0)
+    expect(await check(shop, demo, await galleryList(demo), locales)).toBeGreaterThan(0)
   })
 })
 
@@ -372,7 +381,7 @@ describe('buyers and the panel see what was saved', () => {
       const shop = await openShop('lighting')
       await choose(shop, id)
       const files = await publish(shop)
-      const trade = (await demoOf(id)).industry
+      const list = await galleryList(await demoOf(id))
       const wrong: string[] = []
       let photos = 0
       for (const page of await pagesOf(shop)) {
@@ -388,7 +397,7 @@ describe('buyers and the panel see what was saved', () => {
           const pictures = picturesIn(drawn)
           for (const name of pictures.filter((n) => n.startsWith('cc0-'))) {
             photos += 1
-            if (STARTER_CC0_MEDIA.find((item) => item.slug === name)?.industry !== trade) wrong.push(`${page.route} ${block.type}: ${name}`)
+            if (!list.includes(name)) wrong.push(`${page.route} ${block.type}: ${name}`)
           }
           for (const name of pictures) if ([...DRAWINGS.values()].includes(name)) wrong.push(`${page.route} ${block.type}: ${name}`)
         }
