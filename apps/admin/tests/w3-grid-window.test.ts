@@ -5,7 +5,7 @@
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import type { PageData } from '@platform/sitespec'
 import { act } from 'react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_TOTAL_BLOCKS, measurePageTree } from '@/editor/dnd-guards'
 import { fromPuckData } from '@/editor/puck-data'
 import { type Block, click, closeEditor, content, dispatch, editorWindow, loadParts, openEditor, ROOT_ZONE, settle, store, until } from './c3-pr2299-window.ts'
@@ -32,6 +32,20 @@ vi.mock('@/app/editor/lifecycle-actions', () => ({
   listPagesAction: async () => ({ ok: true, pages: [] }),
   versionHistoryAction: async () => ({ ok: true, versions: [] }),
 }))
+
+// The clock of the editor runs fast here: every wait below is as long as it says for every timer of Puck and of the editor,
+// in the same order, and about a tenth of it for the run. What is no timer (React, promises) takes the time it takes.
+const realInterval = globalThis.setInterval
+const stopReal = globalThis.clearInterval
+let clock: ReturnType<typeof setInterval>
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+  clock = realInterval(() => vi.advanceTimersByTime(10), 1)
+})
+afterAll(() => {
+  stopReal(clock)
+  vi.useRealTimers()
+})
 
 type Locale = 'en' | 'zh-CN'
 const text = (id: string): Block => ({ type: 'Heading', props: { id, _v: 1, text: `Words of ${id}`, level: 'h3', align: 'start' } })

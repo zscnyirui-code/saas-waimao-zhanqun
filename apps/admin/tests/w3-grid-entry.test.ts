@@ -7,7 +7,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { type Config, type Data, Puck } from '@puckeditor/core'
 import { act, createElement as h } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/app/editor/catalog-choices-action', () => ({ loadCatalogChoicesAction: async () => null }))
 vi.mock('@/app/editor/saved-combinations-action', () => ({ listCombinationsAction: async () => ({ ok: true, combinations: [] }) }))
@@ -20,6 +20,20 @@ import { SectionAddPanel } from '@/editor/section-library'
 type Locale = 'en' | 'zh-CN'
 type Block = { type: string; props: Record<string, unknown> }
 type Content = readonly Block[]
+
+// The clock of the editor runs fast here: every wait below is as long as it says for every timer of Puck and of the editor,
+// in the same order, and about a tenth of it for the run. What is no timer (React, promises) takes the time it takes.
+const realInterval = globalThis.setInterval
+const stopReal = globalThis.clearInterval
+let clock: ReturnType<typeof setInterval>
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+  clock = realInterval(() => vi.advanceTimersByTime(10), 1)
+})
+afterAll(() => {
+  stopReal(clock)
+  vi.useRealTimers()
+})
 
 let host: HTMLDivElement
 let root: Root
