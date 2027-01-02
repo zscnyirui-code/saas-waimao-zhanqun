@@ -1,5 +1,6 @@
 // Filling a grid: one more tile from under the grid, a standing line about making a tile bigger, and where a section
 // added from the library goes while a tile is selected.
+import { useDragDropManager } from '@dnd-kit/react'
 import { createUsePuck, registerOverlayPortal, useGetPuck } from '@puckeditor/core'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
@@ -62,6 +63,54 @@ export function insertSection(getPuck: GetPuck, type: string, zone: string, inde
 /** The tile "Add a tile" has just made, until it has been brought into view */
 let justAdded: { gridId: string; id: string } | null = null
 
+/**
+ * "Add a tile" and the list of links make the page longer below a grid that ends it, so a tile picked up there would
+ * scroll the page at once and the grid would slide away. The canvas therefore does not scroll by itself until the
+ * pointer has left the grid the tile came from.
+ */
+function useNoScrollOverGrid(gridId: string): void {
+  const manager = useDragDropManager()
+  const getPuck = useGetPuck()
+  const bar = useRef(getPuck)
+  bar.current = getPuck
+  useEffect(() => {
+    if (!manager) return
+    // `Scroller` is not exported to us; of the plugins only it answers what can be scrolled
+    const scroller = () => manager.plugins.find((plugin) => 'getScrollableElements' in plugin)
+    let held = false
+    const release = (): void => {
+      if (held) scroller()?.enable()
+      held = false
+    }
+    const stops = [
+      manager.monitor.addEventListener('beforedragstart', ({ operation }) => {
+        const id = String(operation.source?.id ?? '')
+        if (bar.current().getSelectorForId(id)?.zone !== `${gridId}:items`) return
+        held = true
+        scroller()?.disable()
+      }),
+      manager.monitor.addEventListener('dragmove', ({ operation }) => {
+        if (!held) return
+        const grid = operation.source?.element?.ownerDocument.querySelector(`[data-puck-component="${CSS.escape(gridId)}"]`)
+        const view = grid?.ownerDocument.defaultView
+        if (!grid || !view) return
+        // the pointer is told in the editor's window; the canvas is a scaled frame in it
+        const frame = view.frameElement?.getBoundingClientRect()
+        const scale = frame?.width ? frame.width / view.innerWidth : 1
+        const x = (operation.position.current.x - (frame?.left ?? 0)) / scale
+        const y = (operation.position.current.y - (frame?.top ?? 0)) / scale
+        const box = grid.getBoundingClientRect()
+        if (x < box.left || x > box.right || y < box.top || y > box.bottom) release()
+      }),
+      manager.monitor.addEventListener('dragend', release),
+    ]
+    return () => {
+      for (const stop of stops) stop()
+      release()
+    }
+  }, [manager, gridId])
+}
+
 /** Under a grid on the canvas while it, or one of its tiles, is selected. A tile is most often a picture. */
 function GridMore({ gridId, locale }: { gridId: string; locale: EditorLocale }): ReactNode {
   const w = WORDS[locale]
@@ -94,6 +143,8 @@ function GridMore({ gridId, locale }: { gridId: string; locale: EditorLocale }):
     look()
     return () => watch.disconnect()
   }, [])
+
+  useNoScrollOverGrid(gridId)
 
   const add = (): void => {
     const { appState, config, selectedItem, getSelectorForId, getItemById, getPermissions } = getPuck()
@@ -166,11 +217,11 @@ export function GridTools({ blockId, locale }: { blockId: string; locale: Editor
   return here && editable && editor?.canEdit ? <GridMore gridId={blockId} locale={locale} /> : null
 }
 
-// The canvas wears the shop's colours, which may be dark: these are the editor's own, readable on any of them
+// The canvas wears the shop's colours, which may be dark: these are editor colours no shop theme sets (--color-surface is one it does)
 export const GRID_MORE_CSS = `
 .ec-grid-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; padding: 8px; font: 400 14px/1.4 system-ui, sans-serif; }
-.ec-grid-more > button { min-block-size: 44px; min-inline-size: 44px; padding: 0 16px; border: 1px solid #4338ca; border-radius: 999px; background: #fff; color: #4338ca; font: inherit; font-weight: 500; cursor: pointer; pointer-events: auto; }
+.ec-grid-more > button { min-block-size: 44px; min-inline-size: 44px; padding: 0 16px; border: 1px solid var(--color-brand-strong); border-radius: 999px; background: var(--color-on-brand); color: var(--color-brand-strong); font: inherit; font-weight: 500; cursor: pointer; pointer-events: auto; }
 .ec-grid-more > button::before { content: "+ " / ""; }
-.ec-grid-more > button:focus-visible { outline: 3px solid #4338ca; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
-.ec-grid-more > p { margin: 0; padding: 6px 12px; border-radius: 8px; background: #fff; color: #1f2937; }
+.ec-grid-more > button:focus-visible { outline: 3px solid var(--color-brand-strong); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-on-brand); }
+.ec-grid-more > p { margin: 0; padding: 6px 12px; border-radius: 8px; background: var(--color-on-brand); color: var(--color-ink); }
 `.trim()
