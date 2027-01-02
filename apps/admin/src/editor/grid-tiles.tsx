@@ -1,20 +1,29 @@
 // Filling a grid: one more tile from under the grid, a standing line about making a tile bigger, and where a section
 // added from the library goes while a tile is selected.
-import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { createUsePuck, registerOverlayPortal, useGetPuck } from '@puckeditor/core'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
 import { keepFingerSize } from './finger-size.ts'
+import { sectionCategory, sectionName } from './section-catalog.ts'
+
+/** Pictures, text and products are what a tile holds. A form, questions or another grid are sections of the page. */
+const TILE_CATEGORIES = new Set(['products', 'categories', 'text'])
 
 const WORDS = {
   en: {
     add: 'Add a tile',
+    added: (name: string) => `Added to the grid: ${name}`,
     hint: 'Click a tile, then drag its corner to make it bigger.',
     full: `This page is full: it holds at most ${MAX_TOTAL_BLOCKS} parts. Delete some first.`,
   },
-  'zh-CN': { add: '添加一格', hint: '点一格，再拖它右下角的小方块，就能变大。', full: `页面已满：最多 ${MAX_TOTAL_BLOCKS} 个部分。请先删除一些。` },
+  'zh-CN': {
+    add: '添加一格',
+    added: (name: string) => `已加入网格：${name}`,
+    hint: '点一格，再拖它右下角的小方块，就能变大。',
+    full: `页面已满：最多 ${MAX_TOTAL_BLOCKS} 个部分。请先删除一些。`,
+  },
 } as const
 
 type GetPuck = ReturnType<typeof useGetPuck>
@@ -27,20 +36,16 @@ const startsOf = (config: ReturnType<GetPuck>['config'], type: string) => ({
 /** How deep the grid lies; a section of the page itself is at 1 */
 const depthOf = (data: ReturnType<GetPuck>['appState']['data'], id: string): number => measurePageTree(data).depthByBlockId.get(id) ?? MAX_NESTING_DEPTH
 
-/** A page holds only so many levels, and an area with parts of its own needs one more than it takes itself */
-function fitsInGrid(getPuck: GetPuck, gridId: string, type: string): boolean {
-  const { appState, config } = getPuck()
-  const depth = depthOf(appState.data, gridId)
-  if (FULL_BLOCK_REGISTRY.get(type)?.slots?.length && depth >= MAX_NESTING_DEPTH - 1) return false
-  return depth + measurePageTree(startsOf(config, type)).maxDepth <= MAX_NESTING_DEPTH
-}
+/** The words for a section that went into a grid */
+export const addedToGrid = (type: string, locale: EditorLocale): string => WORDS[locale].added(sectionName(type, locale))
 
-/** Right after the selected tile, inside its grid; null when no tile is selected or the section cannot stand there */
+/** Right after the selected tile, inside its grid; null when no tile is selected or the section is no tile */
 export function afterSelectedTile(getPuck: GetPuck, type: string): { zone: string; index: number } | null {
+  if (!TILE_CATEGORIES.has(sectionCategory(type))) return null
   const { selectedItem, getSelectorForId, getItemById } = getPuck()
   const at = selectedItem ? getSelectorForId(selectedItem.props.id) : undefined
   const [gridId, slot] = (at?.zone ?? '').split(':') as [string, string | undefined]
-  if (!at?.zone || slot !== 'items' || getItemById(gridId)?.type !== 'Grid' || !fitsInGrid(getPuck, gridId, type)) return null
+  if (!at?.zone || slot !== 'items' || getItemById(gridId)?.type !== 'Grid') return null
   return { zone: at.zone, index: at.index + 1 }
 }
 
@@ -54,6 +59,9 @@ export function insertSection(getPuck: GetPuck, type: string, zone: string, inde
   return id
 }
 
+/** The tile "Add a tile" has just made, until it has been brought into view */
+let justAdded: { gridId: string; id: string } | null = null
+
 /** Under a grid on the canvas while it, or one of its tiles, is selected. A tile is most often a picture. */
 function GridMore({ gridId, locale }: { gridId: string; locale: EditorLocale }): ReactNode {
   const w = WORDS[locale]
@@ -61,6 +69,31 @@ function GridMore({ gridId, locale }: { gridId: string; locale: EditorLocale }):
   const getPuck = useGetPuck()
   const bar = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  // A page with one section more is drawn anew, this button with it: what was added is looked after from the new one
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when this button appears
+  useEffect(() => {
+    const control = button.current
+    const view = control?.ownerDocument.defaultView
+    if (!control || !view || justAdded?.gridId !== gridId) return
+    const { id } = justAdded
+    const look = (): void => {
+      const tile = control.ownerDocument.querySelector(`[data-puck-component="${CSS.escape(id)}"]`)
+      if (!tile) return
+      watch.disconnect()
+      justAdded = null
+      const show = (): void => tile.scrollIntoView?.({ block: 'nearest' })
+      view.requestAnimationFrame(() => {
+        control.focus({ preventScroll: true })
+        show()
+      })
+      // a picture takes its room only once it is read
+      tile.querySelector('img')?.addEventListener('load', show, { once: true })
+    }
+    const watch = new MutationObserver(look)
+    watch.observe(control.ownerDocument.body, { childList: true, subtree: true })
+    look()
+    return () => watch.disconnect()
+  }, [])
 
   const add = (): void => {
     const { appState, config, selectedItem, getSelectorForId, getItemById, getPermissions } = getPuck()
@@ -72,7 +105,9 @@ function GridMore({ gridId, locale }: { gridId: string; locale: EditorLocale }):
     const zone = `${gridId}:items`
     const at = selectedItem && selectedItem.props.id !== gridId ? getSelectorForId(selectedItem.props.id) : undefined
     const items = (getItemById(gridId)?.props as { items?: unknown[] } | undefined)?.items ?? []
-    insertSection(getPuck, 'Image', zone, at?.zone === zone ? at.index + 1 : items.length)
+    const id = insertSection(getPuck, 'Image', zone, at?.zone === zone ? at.index + 1 : items.length)
+    justAdded = { gridId, id }
+    editor?.notify(addedToGrid('Image', locale), 'success')
   }
   const latest = useRef(add)
   latest.current = add
@@ -115,12 +150,17 @@ function GridMore({ gridId, locale }: { gridId: string; locale: EditorLocale }):
 /** Nothing unless this is the grid being worked in, by someone who may change the page */
 export function GridTools({ blockId, locale }: { blockId: string; locale: EditorLocale }): ReactNode {
   const [usePuck] = useState(() => createUsePuck())
+  // Puck lets go of the selection while a section is dragged. What stands under a grid stays as it was until the drop,
+  // or the page would move under the pointer
+  const last = useRef(false)
   const here = usePuck((s) => {
+    if (s.appState.ui.isDragging) return last.current
     const id = s.selectedItem ? String(s.selectedItem.props.id) : ''
     const grid = s.selectedItem?.type === 'Grid' ? id : (s.getSelectorForId(id)?.zone ?? '').split(':')[0]
     // a grid at the deepest level can hold nothing
     return grid === blockId && s.getItemById(blockId)?.type === 'Grid' && depthOf(s.appState.data, blockId) < MAX_NESTING_DEPTH
   })
+  last.current = here
   const editable = usePuck((s) => s.getPermissions().edit !== false)
   const editor = useEditorWindow()
   return here && editable && editor?.canEdit ? <GridMore gridId={blockId} locale={locale} /> : null

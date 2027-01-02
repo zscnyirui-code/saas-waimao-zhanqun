@@ -11,7 +11,7 @@ import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { withCombination } from './editor-plugins.tsx'
 import { type EditorPlaceProps, type InsertPlace, useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
-import { afterSelectedTile, insertSection } from './grid-tiles.tsx'
+import { addedToGrid, afterSelectedTile, insertSection } from './grid-tiles.tsx'
 import { shownBlocks } from './puck-data.ts'
 import { QuickAdd } from './quick-add.tsx'
 import { findDeep, isBuyerForm, readyBlocks, readyName, readyOf, withoutBlock } from './ready-combinations.tsx'
@@ -256,10 +256,10 @@ function useAddSection(uiLocale: EditorLocale) {
   const getPuck = useGetPuck()
   const place = editor?.insertPlace ?? 'sensible'
 
-  const done = (name: string, id: string, also?: string): void => {
+  const done = (said: string, id: string): void => {
     // what is added next goes after this one, not between it and the place before it
     if (place !== 'sensible') editor?.openLibraryAt({ afterId: id })
-    editor?.notify(also ? `${c.added(name)}${uiLocale === 'en' ? '. ' : '。'}${also}` : c.added(name), 'success')
+    editor?.notify(said, 'success')
     reveal(id)
   }
 
@@ -271,10 +271,10 @@ function useAddSection(uiLocale: EditorLocale) {
       editor?.notify(c.full, 'danger')
       return
     }
-    // a place the merchant pointed at wins; what opens or closes a page is no tile
-    const tile = place === 'sensible' && !OPENING.includes(type) && !LAST.has(type) ? afterSelectedTile(getPuck, type) : null
+    // a place the merchant pointed at wins
+    const tile = place === 'sensible' ? afterSelectedTile(getPuck, type) : null
     const id = insertSection(getPuck, type, tile?.zone ?? ZONE, tile?.index ?? placeFor(data.content, type, place, selectedItem?.props.id))
-    done(sectionName(type, uiLocale), id)
+    done(tile ? addedToGrid(type, uiLocale) : c.added(sectionName(type, uiLocale)), id)
   }
   return { add, done }
 }
@@ -302,7 +302,8 @@ function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]
     }
     dispatch({ type: 'setData', data: next.data, recordHistory: true })
     dispatch({ type: 'setUi', ui: { itemSelector: { index: next.last, zone: ZONE } } })
-    done(name, String(next.data.content[next.last]?.props.id), also)
+    const said = also ? `${c.added(name)}${uiLocale === 'en' ? '. ' : '。'}${also}` : c.added(name)
+    done(said, String(next.data.content[next.last]?.props.id))
     return true
   }
 
@@ -358,7 +359,9 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const [saved, setSaved] = useState<Saved[] | 'failed' | null>(null)
   const list = useRef<HTMLDivElement>(null)
   const [typed, setTyped] = useState('')
-  const words = searchWords(typed)
+  // what is searched for: Chinese that is still being composed is not yet a word
+  const [sought, setSought] = useState('')
+  const words = searchWords(sought)
   // a search looks in the whole library; the kind that was chosen comes back when it is cleared
   const kind: Shown = words ? 'all' : shown
 
@@ -427,7 +430,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
     kind === 'ready' || words
       ? BUILTIN_COMBINATIONS.filter((item) => item.blocks.every(({ type }) => known[type]) && (!words || matches(words, item.name.en, item.name['zh-CN'])))
       : []
-  const nothing = words && ready.length === 0 && combinations.length === 0 && groups.every(({ types }) => types.length === 0)
+  const nothing = words && typed === sought && ready.length === 0 && combinations.length === 0 && groups.every(({ types }) => types.length === 0)
   const chips: readonly (readonly [Shown, string])[] = [
     ['all', c.all],
     ...(allSaved.length > 0 ? [['saved', c.saved] as const] : []),
@@ -456,7 +459,14 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
           aria-label={c.search}
           placeholder={c.search}
           value={typed}
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            if (!(event.nativeEvent as InputEvent).isComposing) setSought(event.target.value)
+          }}
+          onCompositionEnd={(event) => {
+            setTyped(event.currentTarget.value)
+            setSought(event.currentTarget.value)
+          }}
           // Delete and Backspace in here correct the words, and must not reach the selected section
           onKeyDown={(event) => event.stopPropagation()}
           className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
