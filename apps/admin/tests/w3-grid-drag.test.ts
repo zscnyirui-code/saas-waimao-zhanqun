@@ -34,6 +34,7 @@ const dispatch = (action: unknown) =>
 
 const GAP = 16
 const CELL = 200
+const COLUMNS = [CELL, CELL, CELL]
 const sum = (sizes: readonly number[]) => sizes.reduce((all, size) => all + size, 0) + (sizes.length - 1) * GAP
 /** Where the nth row or column begins and ends */
 const starts = (sizes: readonly number[], n: number) => (n === 0 ? 0 : sum(sizes.slice(0, n)) + GAP)
@@ -43,7 +44,10 @@ const ends = (sizes: readonly number[], n: number) => sum(sizes.slice(0, n + 1))
  * A grid of three columns with rows of these heights. `a` stands in the first cells at `size` (its own height may be less
  * than its row's), the other items fill the rest one by one.
  */
-async function open(rows: readonly number[], { size = [1, 1], own }: { size?: Size; own?: number } = {}) {
+async function open(
+  rows: readonly number[],
+  { size = [1, 1], own, columns = COLUMNS, rtl = false }: { size?: Size; own?: number; columns?: readonly number[]; rtl?: boolean } = {},
+) {
   const cells = rows.flatMap((_, y) => [0, 1, 2].map((x) => ({ x, y }))).filter(({ x, y }) => x >= size[0] || y >= size[1])
   const items = [text('a', size), ...cells.map((_, n) => text(`b${n}`))]
   now = { root: { props: { title: 'Home' } }, content: [{ type: 'Grid', props: { id: 'g', _v: 1, columns: 3, gap: 'md', items } }] } as unknown as Data
@@ -77,17 +81,17 @@ async function open(rows: readonly number[], { size = [1, 1], own }: { size?: Si
   await dispatch({ type: 'setUi', ui: { itemSelector: { index: 0, zone: 'g:items' } } })
   await settle()
 
-  const columns = [CELL, CELL, CELL]
   const lay = (id: string, x: number, y: number, width: number, height: number) => {
     const found = host.querySelector<HTMLElement>(`[data-puck-component="${id}"]`)
     if (!found) throw new Error(`${id} is not on the canvas`)
-    found.getBoundingClientRect = () => new DOMRect(x, y, width, height)
+    // a page that is read from the right has its first column there
+    found.getBoundingClientRect = () => new DOMRect(rtl ? sum(columns) - x - width : x, y, width, height)
     return found
   }
   const width = ends(columns, size[0] - 1)
   const height = own ?? ends(rows, size[1] - 1)
   const a = lay('a', 0, 0, width, height)
-  for (const [n, { x, y }] of cells.entries()) lay(`b${n}`, starts(columns, x), starts(rows, y), CELL, rows[y] ?? 0)
+  for (const [n, { x, y }] of cells.entries()) lay(`b${n}`, starts(columns, x), starts(rows, y), columns[x] ?? 0, rows[y] ?? 0)
   const zone = a.closest<HTMLElement>('.grid-items')
   if (!zone) throw new Error('not in a grid')
   zone.getBoundingClientRect = () => new DOMRect(0, 0, sum(columns), sum(rows))
@@ -95,6 +99,7 @@ async function open(rows: readonly number[], { size = [1, 1], own }: { size?: Si
   Object.defineProperty(zone, 'clientHeight', { value: sum(rows), configurable: true })
   // what a browser computes for the tracks
   const tracks = {
+    direction: rtl ? 'rtl' : 'ltr',
     columnGap: `${GAP}px`,
     rowGap: `${GAP}px`,
     gridTemplateColumns: columns.map((w) => `${w}px`).join(' '),
@@ -114,7 +119,7 @@ async function open(rows: readonly number[], { size = [1, 1], own }: { size?: Si
       },
     })
   })
-  return { width, height }
+  return { width: rtl ? sum(columns) - width + 44 : width, height }
 }
 
 /** Takes the handle by its middle, 22 px from the item's corner, and lets it go at a point of the grid */
@@ -158,7 +163,6 @@ afterEach(async () => {
 
 // let go on the line where the row ends, or just before it
 const SLACK = [0, 6] as const
-const COLUMNS = [CELL, CELL, CELL]
 
 describe('7. let go where a row or a column visibly ends', () => {
   it.each([
@@ -209,5 +213,20 @@ describe('7. let go where a row or a column visibly ends', () => {
   ] as const)('the %s column', async (_name, n, cols) => {
     await drag(await open([300, 60]), ends(COLUMNS, n) - 4, 300 - 22)
     expect(size()).toEqual([cols, 1])
+  })
+  it.each([
+    ['left to right', false],
+    ['right to left', true],
+  ] as const)('columns that are not of one width, read from %s', async (_name, rtl) => {
+    const columns = [120, 200, 360]
+    for (const cols of [2, 3] as const) {
+      const from = await open([120, 120], { columns, rtl })
+      const end = ends(columns, cols - 1) - 4
+      await drag(from, rtl ? sum(columns) - end : end, 120 - 22)
+      expect.soft(size(), `${cols} columns`).toEqual([cols, 1])
+      vi.restoreAllMocks()
+      await act(async () => root.unmount())
+      root = createRoot(host)
+    }
   })
 })

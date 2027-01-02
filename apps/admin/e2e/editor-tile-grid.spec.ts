@@ -72,7 +72,10 @@ const cellsOf = (zone: Element): Cell[] => {
 }
 
 class GridEditor {
-  constructor(readonly page: Page) {}
+  constructor(
+    readonly page: Page,
+    readonly touch = false,
+  ) {}
   /** the section the test works in; the page may hold other grids */
   grid = ''
 
@@ -101,18 +104,21 @@ class GridEditor {
   }
   async ready(): Promise<void> {
     await expect(this.canvas.locator('[data-puck-component]').first()).toBeVisible({ timeout: 45_000 })
-    await expect(this.page.locator('[data-section-card]').first()).toBeVisible({ timeout: 45_000 })
+    // on a narrow window the library opens in a sheet, and only when it is asked for
+    if ((this.page.viewportSize()?.width ?? 0) >= 1024) await expect(this.page.locator('[data-section-card]').first()).toBeVisible({ timeout: 45_000 })
+    else await expect(this.page.locator('[data-editor-tool="add"]')).toBeVisible({ timeout: 45_000 })
     await this.settled()
   }
-  /** Sections glide to their new place */
+  /** Sections glide to their new place, and the canvas is scaled anew when a panel beside it opens or closes */
   async settled(): Promise<void> {
     let before = ''
     await expect
       .poll(
         async () => {
-          const now = JSON.stringify(
+          const now = JSON.stringify([
+            await this.page.locator('#preview-frame').boundingBox(),
             await this.canvas.locator('[data-puck-component]').evaluateAll((all) => all.map((e) => [e.getBoundingClientRect().top, e.clientHeight])),
-          )
+          ])
           const same = now === before
           before = now
           return same
@@ -120,6 +126,11 @@ class GridEditor {
         { intervals: [200], timeout: 15_000 },
       )
       .toBe(true)
+  }
+  /** The settings open or close a moment after the selection has changed */
+  async panelMoved(): Promise<void> {
+    await this.page.waitForTimeout(500)
+    await this.settled()
   }
   async show(target: Locator = this.around): Promise<void> {
     await target.evaluate((e) => e.scrollIntoView({ block: 'center' }))
@@ -143,12 +154,119 @@ class GridEditor {
     return this.around.locator('.grid-items').evaluate(cellsOf)
   }
 
+  /** Where every section stands on the screen, without the one that is dragged and what is in it */
+  places(dragged = ''): Promise<Record<string, [number, number]>> {
+    return this.canvas.locator('[data-puck-component]').evaluateAll(
+      (all, dragged) =>
+        Object.fromEntries(
+          all
+            .filter((e) => !e.closest('[data-dnd-dragging], [data-dnd-placeholder]') && (!dragged || !e.closest(`[data-puck-component="${dragged}"]`)))
+            .map((e) => {
+              const at = e.getBoundingClientRect()
+              return [e.getAttribute('data-puck-component') ?? '', [Math.round(at.left), Math.round(at.top)]]
+            }),
+        ),
+      dragged,
+    )
+  }
+  /** The sections that are not where they were, and by how many pixels */
+  async moved(before: Record<string, [number, number]>, dragged: string): Promise<string[]> {
+    const now = await this.places(dragged)
+    expect(Object.keys(now).sort()).toEqual(Object.keys(before).sort())
+    return Object.entries(before).flatMap(([id, [x, y]]) => {
+      const [left = 0, top = 0] = now[id] ?? []
+      return Math.hypot(left - x, top - y) > 1 ? [`${id.slice(0, 16)} ${left - x}, ${top - y}`] : []
+    })
+  }
+  /** The height of the page in the canvas, and where each section begins in it: an empty space shows in either */
+  layout(): Promise<[number, number[]]> {
+    return this.canvas
+      .locator('body')
+      .evaluate((body) => [
+        body.ownerDocument.documentElement.scrollHeight,
+        [...body.querySelectorAll('[data-puck-component]')].map((e) =>
+          Math.round(e.getBoundingClientRect().top + (body.ownerDocument.defaultView?.scrollY ?? 0)),
+        ),
+      ])
+  }
+  bar(id: string): Locator {
+    return this.canvas.locator(`[data-section-toolbar="${id}"]`)
+  }
+  /** Chooses a tile by the edge of its line of text, or the grid by its own edge, as a person does who wants to type nothing */
+  async choose(id: string): Promise<void> {
+    // pressed again, a selected section is let go
+    if ((await this.bar(id).count()) > 0) return
+    const press = async () => {
+      const at = await box(this.section(id))
+      const point = id === this.grid ? { x: at.x + at.width - 3, y: at.y + 4 } : { x: at.x + at.width - 4, y: at.y + at.height - 3 }
+      if (this.touch) await this.page.touchscreen.tap(point.x, point.y)
+      else {
+        await this.page.mouse.move(point.x, point.y, { steps: 5 })
+        await this.page.waitForTimeout(200)
+        await this.page.mouse.click(point.x, point.y)
+      }
+    }
+    await press()
+    // Puck misses the first click on the canvas now and then after a click outside it. Choosing is not what is tested here.
+    const chosen = await this.bar(id)
+      .waitFor({ timeout: 2_000 })
+      .then(() => true)
+      .catch(() => false)
+    if (!chosen) await press()
+    await expect(this.bar(id)).toBeVisible()
+    await this.panelMoved()
+  }
+  /** A press on the grey beside the page chooses nothing */
+  async chooseNothing(): Promise<void> {
+    const frame = await box(this.page.locator('#preview-frame'))
+    const top = Math.max(frame.y - 6, 72)
+    await this.page.mouse.click(frame.x + 4, top)
+    await expect(this.canvas.locator('[data-section-toolbar]')).toHaveCount(0)
+    await this.panelMoved()
+  }
+  get more(): Locator {
+    return this.canvas
+      .getByRole('button', { name: 'Add a tile', exact: true })
+      .or(this.page.getByRole('button', { name: 'Add a tile', exact: true }))
+      .filter({ visible: true })
+  }
+  /** Adds a section right after the one that is selected */
+  async addAfter(type: string): Promise<string> {
+    const before = await this.order()
+    await this.library()
+    await this.card(type).getByRole('button').click()
+    await expect.poll(async () => (await this.order()).length).toBe(before.length + 1)
+    await this.settled()
+    return (await this.order()).find((id) => !before.includes(id)) as string
+  }
+  /** Takes the selected section down to the end of the page with "Down" in its bar */
+  async toTheEnd(id: string): Promise<void> {
+    for (let left = (await this.order()).length; left > 0 && (await this.order()).at(-1) !== id; left--) {
+      await this.show(this.section(id))
+      const at = (await this.order()).indexOf(id)
+      await this.bar(id).locator('[data-section-tool="down"]').click()
+      await expect.poll(async () => (await this.order()).indexOf(id)).toBe(at + 1)
+      await this.settled()
+    }
+    expect((await this.order()).at(-1)).toBe(id)
+    await this.saved()
+  }
+  /** The autosave starts a moment after a change */
+  async saved(): Promise<void> {
+    await this.page.waitForTimeout(600)
+    await expect(this.page.locator('[data-autosave-status]')).toHaveAttribute('data-autosave-status', 'saved', { timeout: 20_000 })
+  }
+  async scrollToEnd(): Promise<void> {
+    await this.canvas.locator('body').evaluate((body) => body.ownerDocument.defaultView?.scrollTo(0, body.ownerDocument.documentElement.scrollHeight))
+    await this.settled()
+  }
+
   async undoTo(state: string): Promise<void> {
     // a change becomes a step of its own a moment after it was made
     await this.page.waitForTimeout(600)
     await this.page.locator('[data-editor-undo]').click()
     await expect.poll(() => this.state(), { message: 'one undo takes all of it back' }).toBe(state)
-    await this.settled()
+    await this.panelMoved()
   }
 
   async library(): Promise<void> {
@@ -172,15 +290,21 @@ class GridEditor {
     await this.settled()
   }
 
-  async drag(from: Point, to: Point, beforeDrop?: () => Promise<void>): Promise<void> {
+  /** `started` runs once the pointer has moved a few pixels, `beforeDrop` right before the mouse is let go */
+  async drag(
+    from: Point,
+    to: Point,
+    { beforeDrop, started, fast = false }: { beforeDrop?: () => Promise<void>; started?: () => Promise<void>; fast?: boolean } = {},
+  ): Promise<void> {
     const { mouse } = this.page
     await mouse.move(from.x, from.y, { steps: 5 })
     await this.page.waitForTimeout(150)
     await mouse.down()
     await this.page.waitForTimeout(250)
     await mouse.move(from.x + (to.x > from.x ? 8 : -8), from.y + 4, { steps: 3 })
-    await mouse.move(to.x, to.y, { steps: 25 })
-    await this.page.waitForTimeout(500)
+    await started?.()
+    await mouse.move(to.x, to.y, { steps: fast ? 3 : 25 })
+    await this.page.waitForTimeout(fast ? 300 : 500)
     await beforeDrop?.()
     await mouse.up()
     await this.settled()
@@ -291,11 +415,11 @@ async function putBack(page: Page, version: number): Promise<void> {
 
 const test = base.extend<{ editor: GridEditor }>({
   editor: [
-    async ({ page, context, baseURL }, use, info) => {
+    async ({ page, context, baseURL, hasTouch }, use, info) => {
       const url = baseURL as string
       await context.addCookies([...(session ? [{ name: 'admin_session', value: session, url }] : []), { name: 'locale', value: 'en', url }])
       const version = await versionNow(page)
-      const editor = new GridEditor(page)
+      const editor = new GridEditor(page, hasTouch)
       await editor.open()
       await use(editor)
       await putBack(page, version)
@@ -434,9 +558,15 @@ test('a tile that is not selected is dragged one place to the right, 3 times, an
     const frame = page.locator('#preview-frame')
     const still = await box(frame)
     let during: Box | undefined
-    await editor.drag(middle(a), { x: b.x + b.width * 0.7, y: b.y + b.height / 2 }, async () => {
-      during = await box(frame)
-    })
+    await editor.drag(
+      middle(a),
+      { x: b.x + b.width * 0.7, y: b.y + b.height / 2 },
+      {
+        beforeDrop: async () => {
+          during = await box(frame)
+        },
+      },
+    )
     const wanted = ids.toSpliced(from, 1).toSpliced(from + 1, 0, ids[from] as string)
     await expect.poll(() => editor.tileIds(), { message: `round ${round + 1}: tile ${from} one place to the right` }).toEqual(wanted)
     expect(during, `round ${round + 1}: the canvas during the drag`).toEqual(still)
@@ -466,6 +596,227 @@ test(`a tile is dragged out of the grid, ${TIMES} times`, async ({ editor }) => 
     expect(await editor.order()).toContain(ids[tile])
     expect(await editor.tileIds()).toEqual(ids.toSpliced(tile, 1))
     await editor.undoTo(was)
+  }
+})
+
+// "Add a tile" stands under the grid only while the grid or a tile is selected, and Puck lets go of the selection when a
+// drag starts. Whatever that does to the page, it must not move under the pointer.
+test('a section below the selected grid is dragged up into it, 3 times, and nothing else moves when the drag starts', async ({ editor }) => {
+  await editor.addGrid()
+  const below = await editor.addAfter('TextRow')
+  expect((await editor.order()).indexOf(below)).toBe((await editor.order()).indexOf(editor.grid) + 1)
+  const ids = await editor.tileIds()
+  const order = await editor.order()
+  const before = await editor.state()
+  for (let round = 1; round <= 3; round++) {
+    await editor.show()
+    await editor.choose(editor.grid)
+    await editor.show()
+    const places = await editor.places(below)
+    const over = await box(editor.tiles.nth(1))
+    let moved = ['the drag never started']
+    await editor.drag(
+      middle(await box(editor.section(below))),
+      { x: over.x + over.width * 0.3, y: over.y + over.height / 2 },
+      {
+        started: async () => {
+          moved = await editor.moved(places, below)
+        },
+      },
+    )
+    expect.soft(moved, `round ${round}: what moved when the drag started`).toEqual([])
+    await expect.poll(() => editor.tileIds(), { message: `round ${round}: it is in the grid` }).toContain(below)
+    expect((await editor.tileIds()).filter((id) => id !== below)).toEqual(ids)
+    expect(await editor.order()).toEqual(order.filter((id) => id !== below))
+    await editor.undoTo(before)
+  }
+})
+
+test.describe('on a wide window, at the end of the page', () => {
+  test.use({ viewport: { width: 1920, height: 900 } })
+  for (const fast of [false, true])
+    test(`a tile is dragged one place to the right while another is selected, 3 times, ${fast ? 'fast' : 'slow'}`, async ({ editor }) => {
+      await editor.addGrid()
+      await editor.toTheEnd(editor.grid)
+      const ids = await editor.tileIds()
+      const order = await editor.order()
+      const before = await editor.state()
+      for (const [from, selected] of [
+        [0, 2],
+        [1, 0],
+        [0, 1],
+      ] as const) {
+        const [id, other] = [ids[from] as string, ids[selected] as string]
+        await editor.scrollToEnd()
+        await editor.choose(other)
+        await editor.scrollToEnd()
+        const places = await editor.places(id)
+        const to = await box(editor.tiles.nth(from + 1))
+        let moved = ['the drag never started']
+        await editor.drag(
+          middle(await box(editor.tiles.nth(from))),
+          { x: to.x + to.width * 0.75, y: to.y + to.height / 2 },
+          {
+            fast,
+            started: async () => {
+              moved = await editor.moved(places, id)
+            },
+          },
+        )
+        expect.soft(moved, `tile ${from}: what moved when the drag started`).toEqual([])
+        await expect
+          .poll(() => editor.tileIds(), { message: `tile ${from} with ${selected} selected` })
+          .toEqual(ids.toSpliced(from, 1).toSpliced(from + 1, 0, id))
+        expect(await editor.order()).toEqual(order)
+        await editor.undoTo(before)
+      }
+    })
+})
+
+test('a drag that is given up with Escape changes nothing and leaves no empty space, 3 times', async ({ editor, page }) => {
+  await editor.addGrid()
+  await editor.toTheEnd(editor.grid)
+  const ids = await editor.tileIds()
+  const before = await editor.state()
+  await editor.scrollToEnd()
+  await editor.chooseNothing()
+  const plain = await editor.layout()
+  for (let round = 1; round <= 3; round++) {
+    await editor.scrollToEnd()
+    await editor.choose(ids[2] as string)
+    await editor.scrollToEnd()
+    const chosen = await editor.layout()
+    const to = await box(editor.tiles.nth(1))
+    await editor.drag(
+      middle(await box(editor.tiles.nth(0))),
+      { x: to.x + to.width * 0.3, y: to.y + to.height / 2 },
+      {
+        beforeDrop: async () => {
+          await page.keyboard.press('Escape')
+          await page.waitForTimeout(300)
+        },
+      },
+    )
+    expect(await editor.state(), `round ${round}`).toBe(before)
+    await expect(editor.canvas.locator('[data-dnd-dragging], [data-dnd-placeholder]')).toHaveCount(0)
+    const wanted = (await editor.more.count()) > 0 ? chosen : plain
+    await expect.poll(() => editor.layout(), { message: `round ${round}: the page after Escape` }).toEqual(wanted)
+    await editor.chooseNothing()
+    expect(await editor.layout(), `round ${round}: the page with nothing selected`).toEqual(plain)
+  }
+})
+
+// ---------------------------------------------------------------- "Add a tile" on a small window, and by keyboard
+
+for (const { width, height, touch } of [
+  { width: 1024, height: 900, touch: false },
+  { width: 820, height: 1180, touch: true },
+])
+  test.describe(`on a window of ${width} by ${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: touch })
+    test(`"Add a tile" is in sight for each tile of the last row, and a ${touch ? 'tap' : 'click'} on it adds one`, async ({ editor, page }) => {
+      await editor.addGrid()
+      const ids = await editor.tileIds()
+      const order = await editor.order()
+      const before = await editor.state()
+      for (const [n, id] of ids.entries()) {
+        // the bar of the grid may lie over its tiles on so small a window
+        const first = (await editor.order())[0] as string
+        await editor.show(editor.section(first))
+        await editor.choose(first)
+        await editor.show()
+        await editor.choose(id)
+        await expect(editor.more).toHaveCount(1)
+        // the corners and the middle: what a finger would meet there, in the canvas and in the window around it
+        const met = await editor.more.evaluate((button) => {
+          const at = button.getBoundingClientRect()
+          const view = button.ownerDocument.defaultView as Window
+          const frame = view.frameElement
+          const shown = frame?.getBoundingClientRect()
+          const zoom = shown ? shown.width / view.innerWidth : 1
+          return [0.08, 0.5, 0.92].flatMap((x) =>
+            [0.12, 0.5, 0.88].map((y) => {
+              const [left, top] = [at.left + at.width * x, at.top + at.height * y]
+              const here = button.ownerDocument.elementFromPoint(left, top)
+              const around = frame && shown ? frame.ownerDocument.elementFromPoint(shown.left + left * zoom, shown.top + top * zoom) : null
+              if (!here) return 'out of sight'
+              if (frame && around !== frame) return `under ${around?.tagName ?? 'the edge of the window'}`
+              if (here === button || button.contains(here)) return 'free'
+              return here.closest('[data-section-toolbar]') ? 'under the bar' : `under ${here.tagName}`
+            }),
+          )
+        })
+        expect.soft(met, `tile ${n} is selected`).toEqual(Array(9).fill('free'))
+        const button = await box(editor.more)
+        expect.soft(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(43.5)
+        const point = middle(button)
+        if (touch) await page.touchscreen.tap(point.x, point.y)
+        else await page.mouse.click(point.x, point.y)
+        await expect.poll(async () => (await editor.tileIds()).length, { message: `a tile more, with tile ${n} selected` }).toBe(ids.length + 1)
+        expect((await editor.tileIds()).toSpliced(n + 1, 1), 'right after the chosen tile').toEqual(ids)
+        expect(await editor.order()).toEqual(order)
+        await editor.undoTo(before)
+      }
+    })
+  })
+
+test('"Add a tile" with the keyboard keeps the focus there, says it once, and shows the new tile', async ({ editor, page }) => {
+  await editor.addGrid()
+  const ids = await editor.tileIds()
+  const before = await editor.state()
+  const LIVE = '[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])'
+  for (const chosen of [editor.grid, ids[2] as string]) {
+    await editor.show()
+    await editor.choose(chosen)
+    // the button just in sight, so that what comes under it is not
+    await editor.more.evaluate((e) => e.scrollIntoView({ block: 'end' }))
+    await editor.settled()
+    await editor.more.focus()
+    await page.evaluate((live) => {
+      const at = window as unknown as { heard: string[]; deaf?: () => void }
+      at.deaf?.()
+      at.heard = []
+      const canvas = document.querySelector<HTMLIFrameElement>('#preview-frame')?.contentDocument
+      const docs = canvas ? [document, canvas] : [document]
+      const seen = new Map<Element, string>()
+      const look = (first: boolean) => {
+        const all = docs.flatMap((doc) => [...doc.querySelectorAll(live)].filter((e) => /\badded\b/i.test(e.textContent ?? '')))
+        // a message in a region that speaks itself is one message
+        for (const e of all.filter((e) => !all.some((other) => other !== e && e.contains(other)))) {
+          const words = e.textContent ?? ''
+          if (!first && seen.get(e) !== words) at.heard.push(words)
+          seen.set(e, words)
+        }
+      }
+      look(true)
+      const watches = docs.map((doc) => {
+        const watch = new MutationObserver(() => look(false))
+        watch.observe(doc.body, { subtree: true, childList: true, characterData: true })
+        return watch
+      })
+      at.deaf = () => {
+        for (const watch of watches) watch.disconnect()
+      }
+    }, LIVE)
+    await page.keyboard.press('Enter')
+    await expect.poll(async () => (await editor.tileIds()).length).toBe(ids.length + 1)
+    const fresh = (await editor.tileIds()).find((id) => !ids.includes(id)) as string
+    await page.waitForTimeout(1_200)
+    await editor.settled()
+    const after = await editor.section(fresh).evaluate((tile) => {
+      const doc = tile.ownerDocument
+      const at = tile.getBoundingClientRect()
+      const focused = doc.activeElement
+      const high = doc.defaultView?.innerHeight ?? 0
+      return {
+        focus: focused && tile.contains(focused) ? 'tile' : focused?.textContent?.trim() === 'Add a tile' ? 'button' : `${focused?.tagName}`,
+        inSight: at.top >= -1 && at.bottom <= high + 1,
+      }
+    })
+    expect.soft(['tile', 'button'], `the focus is on ${after.focus}`).toContain(after.focus)
+    expect.soft(after.inSight, 'the new tile is in sight').toBe(true)
+    expect.soft(await page.evaluate(() => (window as unknown as { heard: string[] }).heard), 'what was announced').toHaveLength(1)
+    await editor.undoTo(before)
   }
 })
 

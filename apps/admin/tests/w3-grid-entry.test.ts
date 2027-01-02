@@ -12,13 +12,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/app/editor/catalog-choices-action', () => ({ loadCatalogChoicesAction: async () => null }))
 vi.mock('@/app/editor/saved-combinations-action', () => ({ listCombinationsAction: async () => ({ ok: true, combinations: [] }) }))
 
-import { EditorWindowProvider } from '@/editor/editor-window-context'
+import { EditorWindowProvider, type InsertPlace } from '@/editor/editor-window-context'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { SECTION_CATEGORIES, SECTION_TYPES, sectionCategory, sectionName } from '@/editor/section-catalog'
 import { SectionAddPanel } from '@/editor/section-library'
 
 type Locale = 'en' | 'zh-CN'
 type Block = { type: string; props: Record<string, unknown> }
+type Content = readonly Block[]
 
 let host: HTMLDivElement
 let root: Root
@@ -33,20 +34,26 @@ const store = () =>
 const types = () => store().state.data.content.map((block) => block.type)
 const heading = (id: string): Block => ({ type: 'Heading', props: { id, _v: 1, text: `Words of ${id}`, level: 'h2', align: 'start' } })
 
-async function open({ locale = 'en', canEdit = true }: { locale?: Locale; canEdit?: boolean } = {}) {
+interface Opened {
+  locale?: Locale
+  canEdit?: boolean
+  blocks?: Content
+  place?: InsertPlace
+}
+async function open({ locale = 'en', canEdit = true, blocks = [heading('first'), heading('second')], place = 'sensible' }: Opened = {}) {
   const props = { uiLocale: locale, contentLocale: 'en', canEdit, siteId: null, pageId: null, requiredBlockIds: [] } as const
   const value = {
     ...props,
     tool: 'add',
     openTool: () => {},
-    insertPlace: 'sensible',
+    insertPlace: place,
     openLibraryAt: () => {},
     device: 'desktop',
     saveNow: async () => true,
     notify,
   }
   const config: Config = buildPuckConfig(FULL_BLOCK_REGISTRY, { locale, contentLocale: 'en', requiredBlockIds: [], sampleContent: true })
-  const data = { root: { props: { title: 'Home' } }, content: [heading('first'), heading('second')] } as unknown as Data
+  const data = { root: { props: { title: 'Home' } }, content: blocks } as unknown as Data
   root = createRoot(host)
   await act(async () =>
     root.render(h(EditorWindowProvider, { value } as never, h(Puck, { config, data, iframe: { enabled: false } } as never, h(SectionAddPanel, props)))),
@@ -238,5 +245,182 @@ describe('2. a search in the library', () => {
       await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true })))
     await settle()
     expect(types()).toEqual(['Heading', 'Heading'])
+  })
+})
+
+describe('2b. the right card for the words people use', () => {
+  const PICTURES = ['ProductGallery', 'FactoryGallery', 'Grid'] as const
+  const WORDS: Readonly<Record<string, readonly string[]>> = {
+    image: ['Image'],
+    photo: ['Image'],
+    photos: ['Image'],
+    gallery: PICTURES,
+    collage: ['Grid'],
+    mosaic: ['Grid'],
+    'several in a row': ['Grid'],
+    testimonial: ['Testimonials'],
+    testimonials: ['Testimonials'],
+    review: ['Testimonials'],
+    map: ['StaticMap'],
+    price: ['Pricing'],
+    格子: ['Grid'],
+    多个并排: ['Grid'],
+    图片: ['Image'],
+    画廊: PICTURES,
+    评价: ['Testimonials'],
+    地图: ['StaticMap'],
+    价格: ['Pricing'],
+    // one letter wrong, or two that changed places
+    gird: ['Grid'],
+    galery: PICTURES,
+    // an accent that is not there, and the letters of a Chinese keyboard in full width
+    grïd: ['Grid'],
+    galléry: PICTURES,
+    ｇｒｉｄ: ['Grid'],
+    ＦＡＱ: ['Faq'],
+  }
+  const NONE = /\b(?:no|nothing|none)\b|没有|找不到|未找到/i
+
+  it.each(Object.entries(WORDS))('"%s"', async (words, wanted) => {
+    await open({ locale: /[\u4e00-\u9fff]/.test(words) ? 'zh-CN' : 'en' })
+    await search(words)
+    expect(cards().filter((type) => wanted.includes(type)).length, `one of ${wanted} among ${cards()}`).toBeGreaterThan(0)
+    // everything that is left is no answer
+    expect(cards().length).toBeLessThan(15)
+    expect(cards()).not.toContain('Spacer')
+  })
+
+  it.each(['zzqxv', 'qwrtz', 'xkcdq', 'blorf', '囧囧'])('"%s" means nothing and finds nothing', async (words) => {
+    await open()
+    await search(words)
+    expect(cards()).toEqual([])
+    expect(library().textContent).toMatch(NONE)
+  })
+
+  it('says nothing about "nothing found" while Chinese is being composed, and searches once it is', async () => {
+    await open({ locale: 'zh-CN' })
+    const box = searchBox()
+    /** What a browser sends: the letters stand in the box while they are composed, and no input follows the end */
+    const compose = async (words: string, composed: boolean) => {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(box, words)
+        box.dispatchEvent(new InputEvent('input', { bubbles: true, data: words, inputType: 'insertCompositionText', isComposing: true }))
+        if (composed) box.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: words }))
+      })
+      await settle(450)
+    }
+    const typeChinese = async (letters: readonly string[], words: string) => {
+      await act(async () => {
+        box.focus()
+        box.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      })
+      for (const typed of letters) {
+        await compose(typed, false)
+        expect(library().textContent, `while "${typed}" is composed`).not.toMatch(NONE)
+        expect(box.value).toBe(typed)
+      }
+      await compose(words, true)
+    }
+    await typeChinese(['w', 'wang', "wang'ge"], '网格')
+    expect(cards()).toContain('Grid')
+    expect(cards().length).toBeLessThan(15)
+    await typeChinese(['jiong', "jiong'jiong"], '囧囧')
+    expect(cards()).toEqual([])
+    expect(library().textContent).toMatch(NONE)
+  })
+})
+
+describe('6b. where a click in the library puts a section while a tile is selected', () => {
+  const grid = (): Block => ({ type: 'Grid', props: { id: 'g', _v: 1, columns: 3, gap: 'md', items: [heading('a'), heading('b'), heading('c')] } })
+  const area = (id: string, ...children: Block[]): Block => ({
+    type: 'Section',
+    props: { ...FULL_BLOCK_REGISTRY.get('Section')?.defaults, id, _v: 1, children },
+  })
+  const pageIds = () => store().state.data.content.map((block) => String(block.props.id))
+  const tiles = (blocks: Content = store().state.data.content): string[] =>
+    blocks.flatMap(({ type, props }) =>
+      type === 'Grid' && props.id === 'g' ? (props.items as Block[]).map((tile) => String(tile.props.id)) : tiles((props.children ?? []) as Block[]),
+    )
+  const openOnTile = async (options: Opened = {}) => {
+    await open({ blocks: [grid(), heading('first'), heading('second')], ...options })
+    await act(async () => store().dispatch({ type: 'setUi', ui: { itemSelector: { index: 1, zone: 'g:items' } } }))
+    await settle()
+    notify.mockClear()
+  }
+  const fromLibrary = (type: string) => press(library().querySelector(`[data-section-card="${type}"] [role="button"]`))
+  const fromStrip = (type: string) => press(host.querySelector(`[data-quick-add="${type}"]`))
+  const GRID_WORD: Record<Locale, RegExp> = { en: /\bgrid\b/i, 'zh-CN': /网格/ }
+  const said = () => {
+    expect(notify).toHaveBeenCalledTimes(1)
+    const [words, tone] = notify.mock.calls[0] as [string, string]
+    expect(tone).toBe('success')
+    return words
+  }
+
+  it.each([
+    ...['Grid', 'InquiryForm', 'ContactForm', 'Faq', 'Testimonials'].map((type) => [type, 'the library', fromLibrary] as const),
+    ...['Grid', 'Faq'].map((type) => [type, 'the popular strip', fromStrip] as const),
+  ])('%s from %s is a section of the page: right after the grid, not in it', async (type, _where, add) => {
+    await openOnTile()
+    await add(type)
+    expect(tiles()).toEqual(['a', 'b', 'c'])
+    expect(types()).toEqual(['Grid', type, 'Heading', 'Heading'])
+    if (type !== 'Grid') expect(said()).not.toMatch(GRID_WORD.en)
+  })
+
+  it('a section of the page goes after the area that holds the grid', async () => {
+    await openOnTile({ blocks: [area('one', grid()), heading('first')] })
+    await fromLibrary('Faq')
+    expect(tiles()).toEqual(['a', 'b', 'c'])
+    expect(types()).toEqual(['Section', 'Faq', 'Heading'])
+  })
+
+  it.each([
+    ...(['en', 'zh-CN'] as const).flatMap((locale) =>
+      ['Image', 'RichText', 'Heading', 'ProductGrid'].map((type) => [type, 'the library', locale, fromLibrary] as const),
+    ),
+    ...(['en', 'zh-CN'] as const).flatMap((locale) => ['RichText', 'ProductGrid'].map((type) => [type, 'the popular strip', locale, fromStrip] as const)),
+  ])('%s from %s goes into the grid after the tile, and that is said (%s)', async (type, _where, locale, add) => {
+    await openOnTile({ locale })
+    await add(type)
+    expect(pageIds()).toEqual(['g', 'first', 'second'])
+    expect(tiles().toSpliced(2, 1)).toEqual(['a', 'b', 'c'])
+    expect(tiles()[2]).toMatch(new RegExp(`^${type}-`))
+    const words = said()
+    expect(words).toContain(sectionName(type, locale))
+    expect(words).toMatch(GRID_WORD[locale])
+  })
+
+  it.each([
+    [{ afterId: 'first' }, 2],
+    ['top', 0],
+  ] as const)('a place on the page that was chosen wins: %j', async (place, at) => {
+    await openOnTile({ place })
+    await fromLibrary('Image')
+    expect(tiles()).toEqual(['a', 'b', 'c'])
+    expect(types()).toHaveLength(4)
+    expect(types()[at]).toBe('Image')
+  })
+
+  it.each(['Hero', 'PageHeader', 'Header', 'Announcement', 'Breadcrumb'])('%s opens the page', async (type) => {
+    await openOnTile()
+    await fromLibrary(type)
+    expect(tiles()).toEqual(['a', 'b', 'c'])
+    expect(types()).toEqual([type, 'Grid', 'Heading', 'Heading'])
+  })
+
+  it.each(['Footer', 'InquiryBar', 'ChatLauncher', 'CookieNotice'])('%s closes the page', async (type) => {
+    await openOnTile()
+    await fromLibrary(type)
+    expect(tiles()).toEqual(['a', 'b', 'c'])
+    expect(types()).toEqual(['Grid', 'Heading', 'Heading', type])
+  })
+
+  it.each(['Section', 'Columns'])('%s does not go where nothing could be put into it', async (type) => {
+    // page > area > area > grid > tile: what stands in a tile here can hold no parts of its own
+    await openOnTile({ blocks: [area('one', area('two', grid())), heading('first')] })
+    await fromLibrary(type)
+    expect(tiles()).toEqual(['a', 'b', 'c'])
+    expect(types()).toEqual(['Section', type, 'Heading'])
   })
 })

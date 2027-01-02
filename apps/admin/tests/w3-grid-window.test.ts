@@ -215,6 +215,25 @@ describe('5. a standing hint says how a tile gets bigger', () => {
     },
     30_000,
   )
+
+  it('not in the phone view, where a tile has no size; a tile can still be added', async () => {
+    await openPage([grid(text('a'), text('b'))])
+    await choose(0, 'g:items')
+    expect(hints('en')).toHaveLength(1)
+    const view = async (device: string) => {
+      await click(editorWindow().querySelector(`[data-editor-device="${device}"]`))
+      await settle(150)
+    }
+    await view('phone')
+    expect(hints('en')).toEqual([])
+    expect(
+      everything()
+        .flatMap((doc) => [...doc.querySelectorAll('button')])
+        .filter((el) => el.textContent?.trim() === 'Add a tile'),
+    ).toHaveLength(1)
+    await view('desktop')
+    expect(hints('en')).toHaveLength(1)
+  })
 })
 
 // ---------------------------------------------------------------- 6. a tile more
@@ -329,6 +348,126 @@ describe('6. a tile more, inside the grid', () => {
     expect(controls()).toEqual([])
   })
 
+  const LIVE = '[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])'
+  /** What a screen reader was told since this was called; a message inside a region that speaks itself counts once */
+  const listen = (said: RegExp) => {
+    const heard: string[] = []
+    const seen = new Map<Element, string>()
+    const look = (first = false) => {
+      const speaking = everything().flatMap((doc) => [...doc.querySelectorAll(LIVE)].filter((el) => said.test(el.textContent ?? '')))
+      for (const el of speaking.filter((el) => !speaking.some((other) => other !== el && el.contains(other)))) {
+        const words = el.textContent ?? ''
+        if (!first && seen.get(el) !== words) heard.push(words)
+        seen.set(el, words)
+      }
+    }
+    look(true)
+    const watch = new MutationObserver(() => look())
+    for (const doc of everything()) watch.observe(doc.body, { subtree: true, childList: true, characterData: true })
+    return { heard, stop: () => watch.disconnect() }
+  }
+
+  it.each([
+    ['en', /\badded\b/i],
+    ['zh-CN', /已(?:加入|添加)/],
+  ] as const)(
+    'by keyboard says once that it was added, and keeps the focus there (%s)',
+    async (locale, added) => {
+      await openPage([threeTiles(), text('outside')], locale)
+      for (const zone of [ROOT_ZONE, 'g:items']) {
+        await choose(0, zone)
+        const control = controls(locale)[0] as HTMLElement
+        await act(async () => control.focus())
+        const ear = listen(added)
+        const before = tileIds()
+        // Enter on a button is a click for the browser
+        await act(async () => {
+          control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+          control.click()
+        })
+        await settle(1_000)
+        ear.stop()
+        const fresh = tileIds().filter((id) => !before.includes(id))
+        expect(fresh).toHaveLength(1)
+        const at = canvas().activeElement
+        expect(at && (controls(locale).includes(at as HTMLElement) || section(fresh[0] as string).contains(at)), 'the focus').toBe(true)
+        expect(ear.heard, 'announced').toHaveLength(1)
+        await undo()
+      }
+    },
+    30_000,
+  )
+
+  it('keeps its keys to itself: Delete there deletes no tile', async () => {
+    await openPage([threeTiles(), text('outside')])
+    const key = async (target: HTMLElement, key: string) => {
+      const View = (canvas().defaultView as Window & typeof globalThis).KeyboardEvent
+      for (const type of ['keydown', 'keyup'])
+        await act(async () => void target.dispatchEvent(new View(type, { key, code: key, bubbles: true, cancelable: true })))
+      await settle(150)
+    }
+    for (const name of ['Delete', 'Backspace']) {
+      await choose(0, 'g:items')
+      const control = controls()[0] as HTMLElement
+      await act(async () => control.focus())
+      await key(control, name)
+      expect(tileIds(), name).toEqual(['a', 'b', 'c'])
+    }
+    // the same key beside the button does delete it, so the keys above were real ones
+    await choose(0, 'g:items')
+    await key(canvas().body, 'Delete')
+    expect(tileIds()).toEqual(['b', 'c'])
+  })
+
+  it('is drawn larger in a canvas that is shown smaller, so that a finger gets its 44 px', async () => {
+    await openPage([threeTiles()])
+    const view = canvas().defaultView as Window
+    const frame = [...document.querySelectorAll('iframe')].find((el) => el.contentWindow === view) as HTMLElement
+    // happy-dom has no such property; every browser has
+    Object.defineProperty(view, 'frameElement', { value: frame, configurable: true })
+    await choose(0)
+    const scaleOf = (value: string) => Number.parseFloat(/scale\(([\d.]+)/.exec(value)?.[1] ?? value) || 1
+    for (const shown of [0.5, 0.8]) {
+      frame.getBoundingClientRect = () => new DOMRect(0, 0, view.innerWidth * shown, 600)
+      await act(async () => void view.dispatchEvent(new (view as Window & typeof globalThis).Event('resize')))
+      await settle(100)
+      let drawn = shown
+      for (let el: HTMLElement | null = controls()[0] as HTMLElement; el; el = el.parentElement)
+        drawn *= scaleOf(el.style.zoom) * scaleOf(el.style.scale) * scaleOf(el.style.transform)
+      expect(drawn, `in a canvas at ${shown}`).toBeGreaterThanOrEqual(0.99)
+    }
+  })
+
+  it('the panels hold still while a section is dragged, and follow the selection after it', async () => {
+    await openPage([threeTiles(), text('outside')])
+    const panels = () => {
+      const { leftSideBarVisible, rightSideBarVisible } = store().state.ui
+      return { library: leftSideBarVisible, settings: rightSideBarVisible }
+    }
+    // what Puck does when a section that is not the selected one is picked up
+    const pickUp = async () => {
+      await dispatch({ type: 'setUi', ui: { itemSelector: null, isDragging: true } })
+      await settle(150)
+    }
+    await choose(0, 'g:items')
+    expect(panels()).toEqual({ library: false, settings: true })
+    await pickUp()
+    expect(panels(), 'while it is dragged').toEqual({ library: false, settings: true })
+    await dispatch({ type: 'setUi', ui: { isDragging: false } })
+    await settle(150)
+    expect(panels().settings, 'nothing is selected').toBe(false)
+
+    await click(editorWindow().querySelector('[data-editor-tool="add"]'))
+    await settle(150)
+    expect(panels().library).toBe(true)
+    await dispatch({ type: 'setUi', ui: { isDragging: true } })
+    await choose(1, 'g:items')
+    expect(panels(), 'while it is dragged from the library').toEqual({ library: true, settings: false })
+    await dispatch({ type: 'setUi', ui: { isDragging: false } })
+    await settle(150)
+    expect(panels(), 'after the drop').toEqual({ library: false, settings: true })
+  })
+
   describe('a click in the library', () => {
     const addFromLibrary = async (type: string) => {
       const add = editorWindow().querySelector('[data-editor-tool="add"]')
@@ -342,9 +481,9 @@ describe('6. a tile more, inside the grid', () => {
       await openPage([threeTiles(), text('outside')])
       for (const index of [0, 1, 2]) {
         await choose(index, 'g:items')
-        await addFromLibrary('Faq')
+        await addFromLibrary('RichText')
         expect(pageIds(), 'nothing new beside the grid').toEqual(['g', 'outside'])
-        expect(tiles()[index + 1]?.type).toBe('Faq')
+        expect(tiles()[index + 1]?.type).toBe('RichText')
         expect(tiles()).toHaveLength(4)
         expect(isValid()).toEqual([])
         await undo()
