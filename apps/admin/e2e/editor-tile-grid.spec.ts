@@ -673,6 +673,158 @@ test.describe('on a wide window, at the end of the page', () => {
     })
 })
 
+// The canvas scrolls by itself when a section is dragged near its edge. A grid at the end of the page can only be brought
+// near the lower edge, and "Add a tile", which comes with the selection, makes the page longer below it. So the page
+// scrolled as soon as a tile was picked up there, carried the grid away from under the pointer, and the tile fell out of it.
+test.describe('a grid at the end of the page, just brought into view, with another tile selected', () => {
+  const PLACES = [
+    [0, 1],
+    [1, 2],
+    [2, 0],
+    [0, 2],
+    [2, 1],
+    [1, 0],
+  ] as const
+  interface Move {
+    from: number
+    to: number
+    /** how far the hand strays from the row on the way, in pixels */
+    drift: number
+  }
+  const makePage = async (editor: GridEditor) => {
+    await editor.addGrid()
+    await editor.toTheEnd(editor.grid)
+    const last = await editor.addAfter('TextRow')
+    expect((await editor.order()).slice(-2)).toEqual([editor.grid, last])
+    expect(await editor.tileIds()).toHaveLength(3)
+    // the notes of what was added lie over the lower corner for a while
+    const notes = editor.page.getByRole('button', { name: 'Dismiss notification' })
+    for (let left = await notes.count(); left > 0; left--)
+      await notes
+        .first()
+        .click({ timeout: 2_000 })
+        .catch(() => undefined)
+    await expect(notes).toHaveCount(0, { timeout: 15_000 })
+  }
+  /** What a person does with the library open: brings the grid into view, chooses a tile, and leaves the page where it stands */
+  const chooseTile = async (editor: GridEditor, n: number) => {
+    await editor.library()
+    await editor.settled()
+    await editor.page.mouse.click((await box(editor.page.locator('#preview-frame'))).x + 4, 80)
+    await expect(editor.canvas.locator('[data-section-toolbar]')).toHaveCount(0)
+    await editor.show()
+    await editor.choose((await editor.tileIds())[n] as string)
+    await expect(editor.more).toHaveCount(1)
+  }
+  /** One drag of about a second. `follow`: the hand goes after the row when that moves, as an eye on the screen makes it do. */
+  const dragAcross = async (editor: GridEditor, { from, to, drift }: Move, follow: boolean) => {
+    const { mouse } = editor.page
+    const [a, b, start] = [await box(editor.tiles.nth(from)), await box(editor.tiles.nth(to)), (await box(editor.around)).y]
+    const end = { x: b.x + b.width * (to > from ? 0.75 : 0.25), y: b.y + b.height / 2 }
+    const gone = async () => (follow ? (await box(editor.around)).y - start : 0)
+    let { x, y } = middle(a)
+    await mouse.move(x, y)
+    await mouse.down()
+    await editor.page.waitForTimeout(220)
+    let carried = 0
+    for (let left = 20; left > 0; left--) {
+      if (left % 4 === 0) carried = await gone()
+      const straying = left > 5
+      x += (end.x - x) / left
+      y += (end.y + carried + (straying ? drift : 0) - y) / (straying ? 3 : left)
+      await mouse.move(x, y, { steps: 2 })
+      await editor.page.waitForTimeout(40)
+    }
+    for (let look = 0; follow && look < 2; look++) {
+      await editor.page.waitForTimeout(200)
+      await mouse.move(end.x, end.y + (await gone()), { steps: 4 })
+    }
+    await editor.page.waitForTimeout(300)
+    await mouse.up()
+    await editor.page.waitForTimeout(400)
+    await editor.settled()
+  }
+  /** Drags one after the other, each from where the one before left the tiles, and says how each of them ended */
+  const run = async (editor: GridEditor, moves: readonly Move[], follow: boolean) => {
+    const ends: string[] = []
+    for (const move of moves) {
+      const { from, to, drift } = move
+      const ids = await editor.tileIds()
+      const order = await editor.order()
+      const before = await editor.state()
+      await chooseTile(editor, 3 - from - to)
+      await dragAcross(editor, move, follow)
+      const now = await editor.tileIds()
+      const wanted = ids.toSpliced(from, 1).toSpliced(to, 0, ids[from] as string)
+      const stayed = now.length === 3 && JSON.stringify(await editor.order()) === JSON.stringify(order)
+      ends.push(`${from} to ${to}, drift ${drift}: ${!stayed ? 'out of the grid' : now.join() === wanted.join() ? 'there' : 'in the grid, at another place'}`)
+      if (!stayed) await editor.undoTo(before)
+    }
+    return ends
+  }
+
+  test('a tile lands at each place it is dragged to, the pointer on the row', async ({ editor }) => {
+    await makePage(editor)
+    // straying upwards is what lost the tiles; downwards, half of the places are enough
+    const moves = [...PLACES.map(([from, to]) => ({ from, to, drift: -4 })), ...PLACES.slice(1, 4).map(([from, to]) => ({ from, to, drift: 4 }))]
+    expect(await run(editor, moves, true)).toEqual(moves.map(({ from, to, drift }) => `${from} to ${to}, drift ${drift}: there`))
+    await editor.saved()
+  })
+
+  test('no tile leaves the grid when the pointer goes straight to where the target stood', async ({ editor }) => {
+    await makePage(editor)
+    // one place and two, to the right and to the left
+    const moves = [
+      { from: 0, to: 1, drift: 4 },
+      { from: 2, to: 0, drift: -4 },
+      { from: 0, to: 2, drift: -4 },
+      { from: 2, to: 1, drift: 4 },
+    ]
+    expect((await run(editor, moves, false)).filter((end) => end.endsWith('out of the grid'))).toEqual([])
+    await editor.saved()
+  })
+})
+
+test('a section is dragged from the top of a long page to a place below the window, which scrolls there by itself', async ({ editor, page }) => {
+  const first = (await editor.order())[0] as string
+  await editor.show(editor.section(first))
+  await editor.choose(first)
+  const id = await editor.addAfter('TextRow')
+  await editor.canvas.locator('body').evaluate((body) => body.ownerDocument.defaultView?.scrollTo(0, 0))
+  await editor.panelMoved()
+  const order = await editor.order()
+  expect(order.indexOf(id)).toBe(1)
+  const frame = await box(page.locator('#preview-frame'))
+  const bottom = Math.min(frame.y + frame.height, 900)
+  const tops = await Promise.all(order.map(async (other) => (await box(editor.section(other))).y))
+  const target = tops.findIndex((top) => top > bottom)
+  expect(target, 'a section that is wholly below the window').toBeGreaterThan(2)
+  const goal = editor.section(order[target] as string)
+  await editor.drag(
+    middle(await box(editor.section(id))),
+    { x: frame.x + frame.width / 2, y: bottom - 12 },
+    {
+      beforeDrop: async () => {
+        await expect
+          .poll(
+            async () => {
+              // a hand is never quite still
+              await page.mouse.move(frame.x + frame.width / 2, bottom - 12 - Math.round(Math.random() * 3))
+              return (await box(goal)).y
+            },
+            { message: 'the page scrolls until the place is in sight', intervals: [100], timeout: 15_000 },
+          )
+          .toBeLessThan(bottom - 60)
+        await page.mouse.move(frame.x + frame.width / 2, (await box(goal)).y + 20, { steps: 10 })
+        await page.waitForTimeout(400)
+      },
+    },
+  )
+  // right before or right after that section, past everything that stood above it
+  expect((await editor.order()).indexOf(id)).toBeGreaterThanOrEqual(target - 1)
+  expect((await editor.order()).filter((other) => other !== id)).toEqual(order.filter((other) => other !== id))
+})
+
 test('a drag that is given up with Escape changes nothing and leaves no empty space, 3 times', async ({ editor, page }) => {
   await editor.addGrid()
   await editor.toTheEnd(editor.grid)
