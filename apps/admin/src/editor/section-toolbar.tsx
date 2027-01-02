@@ -326,10 +326,13 @@ function Buttons({
       const rect = element.getBoundingClientRect()
       const by = rect.left < 4 ? 4 - rect.left : Math.min(0, view.innerWidth - 4 - rect.right)
       // at the top of the page the bar lies inside the section, and over the size handle of a low grid item: it then
-      // goes below the handle
-      const handle = view.document.querySelector('[data-grid-handle]')?.getBoundingClientRect()
-      const covers = handle && handle.right > rect.left + by && handle.left < rect.right + by && handle.bottom > rect.top && handle.top < rect.bottom
-      const down = covers ? handle.bottom + 4 - rect.top : 0
+      // goes below the handle, and below "Add a tile" where it would lie over that
+      let down = 0
+      for (const selector of ['[data-grid-handle]', '.ec-grid-more > button']) {
+        const kept = view.document.querySelector(selector)?.getBoundingClientRect()
+        if (kept && kept.right > rect.left + by && kept.left < rect.right + by && kept.bottom > rect.top + down && kept.top < rect.bottom + down)
+          down = kept.bottom + 4 - rect.top
+      }
       if (by !== 0 || down !== 0) element.style.translate = `${by / scale}px ${down / scale}px`
       // a moved bar leaves its box behind, in this wrapper and in Puck's around it: they must not take the mouse there
       // written only when it changes: Puck's own wrapper is watched below, so a write there brings place() back

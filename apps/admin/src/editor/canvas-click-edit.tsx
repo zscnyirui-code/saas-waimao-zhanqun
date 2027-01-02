@@ -126,6 +126,10 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
 
   // every change of the page, also undo and delete, is looked at
   const data = usePuck((s) => s.appState.data)
+  // Puck lets go of the selection while a section is dragged. The list, and the room it takes at the foot of the
+  // page, stay until the drop, or a page scrolled to its end would move under the pointer
+  const dragging = usePuck((s) => s.appState.ui.isDragging)
+  const parts = useRef<ReactNode>(null)
   const lastSelected = useRef(selectedId)
   // another section was chosen, or the chosen one let go: what stood beside it goes
   useEffect(() => {
@@ -260,6 +264,12 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
     if (done && !own) notify?.(t.ownList, 'info')
   }
 
+  if (!dragging)
+    parts.current =
+      partButtons.length > 0 && selectedId ? (
+        <PartList label={t.parts} parts={partButtons} onOpen={(part) => openPanel({ kind: part.kind, blockId: selectedId, path: part.path, from: 'list' })} />
+      ) : null
+
   return (
     <CanvasEditContext.Provider value={edit}>
       {children}
@@ -278,9 +288,7 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
           onOpen={() => openPanel({ kind: 'link', blockId: offer.blockId, path: offer.path, from: 'link-button' })}
         />
       ) : null}
-      {partButtons.length > 0 && selectedId ? (
-        <PartList label={t.parts} parts={partButtons} onOpen={(part) => openPanel({ kind: part.kind, blockId: selectedId, path: part.path, from: 'list' })} />
-      ) : null}
+      {parts.current}
       {panel && panelBlock ? (
         <PartPanel
           key={`panel:${panel.blockId}:${panel.path.join('.')}`}
@@ -305,22 +313,30 @@ export function CanvasClickEdit({ uiLocale, contentLocale, canEdit, children }: 
           onClose={close}
         />
       ) : null}
-      {asking?.kind === 'picture' ? (
-        <PictureChoice
-          locale={uiLocale}
-          contentLocale={contentLocale}
-          current={String(valueAt(asking.block.props, [...asking.path, 'assetId']) ?? '')}
-          realPhotosOnly={isFactualPhotoSlot({
-            blockType: asking.block.def.type,
-            fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
-          })}
-          onPick={(photo, library) => takePicture(asking.block, asking.path, photo, library)}
-          onClose={() => setAsking(null)}
-        />
-      ) : null}
-      {asking?.kind === 'product' ? (
-        <ProductChoice locale={uiLocale} current={asking.shown[asking.index] ?? ''} onPick={(id) => takeProduct(asking, id)} onClose={() => setAsking(null)} />
-      ) : null}
+      {/* their presses are not presses beside the page, which Puck takes as the end of the selection */}
+      <div className="contents" {...KEEP}>
+        {asking?.kind === 'picture' ? (
+          <PictureChoice
+            locale={uiLocale}
+            contentLocale={contentLocale}
+            current={String(valueAt(asking.block.props, [...asking.path, 'assetId']) ?? '')}
+            realPhotosOnly={isFactualPhotoSlot({
+              blockType: asking.block.def.type,
+              fieldName: asking.path.filter((part): part is string => typeof part === 'string').join('.') || String(asking.path[0] ?? ''),
+            })}
+            onPick={(photo, library) => takePicture(asking.block, asking.path, photo, library)}
+            onClose={() => setAsking(null)}
+          />
+        ) : null}
+        {asking?.kind === 'product' ? (
+          <ProductChoice
+            locale={uiLocale}
+            current={asking.shown[asking.index] ?? ''}
+            onPick={(id) => takeProduct(asking, id)}
+            onClose={() => setAsking(null)}
+          />
+        ) : null}
+      </div>
     </CanvasEditContext.Provider>
   )
 }

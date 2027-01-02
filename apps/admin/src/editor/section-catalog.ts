@@ -24,7 +24,7 @@ export const SECTION_CATEGORIES = [
   ['notice', 'Announcement', '公告'],
   ['contact', 'Support and inquiries', '客服与询盘'],
   ['company', 'About your company', '公司介绍'],
-  ['layout', 'Side by side and spacing', '并排与留白'],
+  ['layout', 'Grid and layout', '网格与布局'],
   ['more', 'More', '更多'],
 ] as const satisfies readonly (readonly [string, string, string])[]
 export type SectionCategory = (typeof SECTION_CATEGORIES)[number][0]
@@ -95,8 +95,8 @@ const SECTIONS: Readonly<Record<string, readonly [SectionCategory, en: string, z
   CaseStudies: ['company', 'Customer stories', '客户案例', 'own'],
   TradeShows: ['company', 'Trade shows', '展会', 'own'],
 
+  Grid: ['layout', 'Tile grid', '拼图网格'],
   Columns: ['layout', 'Side by side', '左右并排'],
-  Grid: ['layout', 'Several in a row', '多个并排'],
   Section: ['layout', 'Area with a background', '带底色的区域'],
   Spacer: ['layout', 'Empty space', '留白'],
   Divider: ['layout', 'Line', '分隔线'],

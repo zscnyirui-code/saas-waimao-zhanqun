@@ -11,10 +11,12 @@ import { MAX_TOTAL_BLOCKS, measurePageTree } from './dnd-guards.ts'
 import { withCombination } from './editor-plugins.tsx'
 import { type EditorPlaceProps, type InsertPlace, useEditorWindow } from './editor-window-context.tsx'
 import type { EditorLocale } from './fields.tsx'
+import { addedToGrid, afterSelectedTile, insertSection } from './grid-tiles.tsx'
 import { shownBlocks } from './puck-data.ts'
 import { QuickAdd } from './quick-add.tsx'
 import { findDeep, isBuyerForm, readyBlocks, readyName, readyOf, withoutBlock } from './ready-combinations.tsx'
 import { NEEDS_NOTE, SECTION_CATEGORIES, SECTION_TYPES, type SectionCategory, sectionCategory, sectionName, sectionNeeds } from './section-catalog.ts'
+import { matches, searchWords, sectionMatches } from './section-search.ts'
 import { SectionThumbnail, type ThumbnailBlock, thumbnailBlock } from './section-thumbnail.tsx'
 import { findBlockById } from './tree.ts'
 
@@ -36,6 +38,8 @@ const COPY = {
     savedFailed: 'Your saved sections could not be read.',
     retry: 'Try again',
     plus: 'Add a section here',
+    search: 'Search sections',
+    noMatch: 'Nothing found. Try another word.',
   },
   'zh-CN': {
     hint: '点一下即可加入，也可以拖到页面上。',
@@ -54,6 +58,8 @@ const COPY = {
     savedFailed: '没能读取您保存的内容。',
     retry: '重试',
     plus: '在这里加内容',
+    search: '搜索内容',
+    noMatch: '没有找到，换个词试试。',
   },
 } as const
 
@@ -250,28 +256,25 @@ function useAddSection(uiLocale: EditorLocale) {
   const getPuck = useGetPuck()
   const place = editor?.insertPlace ?? 'sensible'
 
-  const done = (name: string, id: string, also?: string): void => {
+  const done = (said: string, id: string): void => {
     // what is added next goes after this one, not between it and the place before it
     if (place !== 'sensible') editor?.openLibraryAt({ afterId: id })
-    editor?.notify(also ? `${c.added(name)}${uiLocale === 'en' ? '. ' : '。'}${also}` : c.added(name), 'success')
+    editor?.notify(said, 'success')
     reveal(id)
   }
 
   const add = (type: string): void => {
-    const { appState, config, dispatch, selectedItem, resolveDataById } = getPuck()
+    const { appState, config, selectedItem } = getPuck()
     const { data } = appState
     const starts = { content: [{ type, props: config.components[type]?.defaultProps ?? {} }] }
     if (measurePageTree(data).totalBlocks + measurePageTree(starts).totalBlocks > MAX_TOTAL_BLOCKS) {
       editor?.notify(c.full, 'danger')
       return
     }
-    const id = `${type}-${crypto.randomUUID()}`
-    const at = placeFor(data.content, type, place, selectedItem?.props.id)
-    // the same steps Puck takes when an item is dropped on the page
-    dispatch({ type: 'insert', componentType: type, destinationIndex: at, destinationZone: ZONE, id, recordHistory: true })
-    dispatch({ type: 'setUi', ui: { itemSelector: { index: at, zone: ZONE } } })
-    resolveDataById(id, 'insert')
-    done(sectionName(type, uiLocale), id)
+    // a place the merchant pointed at wins
+    const tile = place === 'sensible' ? afterSelectedTile(getPuck, type) : null
+    const id = insertSection(getPuck, type, tile?.zone ?? ZONE, tile?.index ?? placeFor(data.content, type, place, selectedItem?.props.id))
+    done(tile ? addedToGrid(type, uiLocale) : c.added(sectionName(type, uiLocale)), id)
   }
   return { add, done }
 }
@@ -299,7 +302,8 @@ function useAddGroup(uiLocale: EditorLocale, requiredBlockIds: readonly string[]
     }
     dispatch({ type: 'setData', data: next.data, recordHistory: true })
     dispatch({ type: 'setUi', ui: { itemSelector: { index: next.last, zone: ZONE } } })
-    done(name, String(next.data.content[next.last]?.props.id), also)
+    const said = also ? `${c.added(name)}${uiLocale === 'en' ? '. ' : '。'}${also}` : c.added(name)
+    done(said, String(next.data.content[next.last]?.props.id))
     return true
   }
 
@@ -354,6 +358,12 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const [shown, setShown] = useState<Shown>('all')
   const [saved, setSaved] = useState<Saved[] | 'failed' | null>(null)
   const list = useRef<HTMLDivElement>(null)
+  const [typed, setTyped] = useState('')
+  // what is searched for: Chinese that is still being composed is not yet a word
+  const [sought, setSought] = useState('')
+  const words = searchWords(sought)
+  // a search looks in the whole library; the kind that was chosen comes back when it is cleared
+  const kind: Shown = words ? 'all' : shown
 
   const readSaved = async (site: string): Promise<void> => {
     const result = await listCombinationsAction(site).catch(() => null)
@@ -372,13 +382,13 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const config = usePuck((s) => s.config)
   const sizes = useMemo(
     () =>
-      shown === 'ready'
+      kind === 'ready' || words
         ? BUILTIN_COMBINATIONS.map((item) => {
             const blocks = readyBlocks(item, config)
             return { id: item.id, all: countParts(blocks), noForm: countParts(withoutForms(blocks)) }
           })
         : [],
-    [shown, config],
+    [kind, words, config],
   )
   const full = usePuck((s) => {
     if (sizes.length === 0) return ''
@@ -412,12 +422,18 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
   const groups = SECTION_CATEGORIES.map(([id, en, zh]) => ({
     id,
     title: uiLocale === 'zh-CN' ? zh : en,
-    types: SECTION_TYPES.filter((type) => sectionCategory(type) === id && known[type]),
+    types: SECTION_TYPES.filter((type) => sectionCategory(type) === id && known[type] && (!words || sectionMatches(type, words))),
   }))
-  const combinations = Array.isArray(saved) ? saved : []
+  const allSaved = Array.isArray(saved) ? saved : []
+  const combinations = words ? allSaved.filter((item) => matches(words, item.name)) : allSaved
+  const ready =
+    kind === 'ready' || words
+      ? BUILTIN_COMBINATIONS.filter((item) => item.blocks.every(({ type }) => known[type]) && (!words || matches(words, item.name.en, item.name['zh-CN'])))
+      : []
+  const nothing = words && typed === sought && ready.length === 0 && combinations.length === 0 && groups.every(({ types }) => types.length === 0)
   const chips: readonly (readonly [Shown, string])[] = [
     ['all', c.all],
-    ...(combinations.length > 0 ? [['saved', c.saved] as const] : []),
+    ...(allSaved.length > 0 ? [['saved', c.saved] as const] : []),
     ['ready', c.ready],
     ...groups.map(({ id, title }) => [id, title] as const),
   ]
@@ -438,22 +454,44 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
             </Button>
           </div>
         ) : null}
-        <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">{c.choose}</legend>
-          {chips.map(([id, title]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={shown === id}
-              data-section-category={id}
-              onClick={() => show(id)}
-              className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm text-ink hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-medium"
-            >
-              {title}
-            </button>
-          ))}
-        </fieldset>
+        <input
+          type="search"
+          aria-label={c.search}
+          placeholder={c.search}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            if (!(event.nativeEvent as InputEvent).isComposing) setSought(event.target.value)
+          }}
+          onCompositionEnd={(event) => {
+            setTyped(event.currentTarget.value)
+            setSought(event.currentTarget.value)
+          }}
+          // Delete and Backspace in here correct the words, and must not reach the selected section
+          onKeyDown={(event) => event.stopPropagation()}
+          className="min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        />
+        {words ? null : (
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="sr-only">{c.choose}</legend>
+            {chips.map(([id, title]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={shown === id}
+                data-section-category={id}
+                onClick={() => show(id)}
+                className="min-h-11 rounded-full border border-line bg-surface px-4 text-sm text-ink hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-medium"
+              >
+                {title}
+              </button>
+            ))}
+          </fieldset>
+        )}
         <div ref={list} className="flex flex-col gap-6">
+          <p role="status" className={nothing ? 'py-6 text-center text-sm text-ink-muted' : 'sr-only'}>
+            {nothing ? c.noMatch : ''}
+          </p>
           {saved === 'failed' && siteId ? (
             <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
               <span>{c.savedFailed}</span>
@@ -462,7 +500,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
               </Button>
             </div>
           ) : null}
-          {combinations.length > 0 && (shown === 'all' || shown === 'saved') ? (
+          {combinations.length > 0 && (kind === 'all' || kind === 'saved') ? (
             <section aria-label={c.saved} className="flex flex-col gap-3">
               <h3 className="type-body-strong">{c.saved}</h3>
               {combinations.map((item) => (
@@ -479,9 +517,9 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
               ))}
             </section>
           ) : null}
-          {shown === 'ready'
+          {ready.length > 0
             ? COMBINATION_GROUPS.map((group) => {
-                const here = BUILTIN_COMBINATIONS.filter((item) => item.group === group.id && item.blocks.every(({ type }) => known[type]))
+                const here = ready.filter((item) => item.group === group.id)
                 return here.length > 0 ? (
                   <section key={group.id} aria-label={group.name[uiLocale]} className="flex flex-col gap-3">
                     <h3 className="type-body-strong">{group.name[uiLocale]}</h3>
@@ -497,7 +535,7 @@ export function SectionLibrary({ uiLocale, contentLocale, canEdit, siteId, requi
               })
             : null}
           {groups
-            .filter(({ id, types }) => types.length > 0 && (shown === 'all' || shown === id))
+            .filter(({ id, types }) => types.length > 0 && (kind === 'all' || kind === id))
             .map(({ id, title, types }) => (
               <section key={id} aria-label={title} className="flex flex-col gap-3">
                 <h3 className="type-body-strong">{title}</h3>

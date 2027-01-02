@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2027-01-02T05:22:41.460Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/w3-grid-drag.test.ts",
+      "sha256": "07a9dc55b44cd7e3eaa73149dc25b974563cad100a666a84580bceff7244928a"
+    },
+    {
+      "path": "apps/admin/tests/w3-grid-entry.test.ts",
+      "sha256": "d9250a59794c9480fa709ed8171cc51e3ab028913a7f625c332e857e1e874f6b"
+    },
+    {
+      "path": "apps/admin/tests/w3-grid-window.test.ts",
+      "sha256": "68e1bd0183dc6b17e6ce621585ffde50ec6b1bfb0c1ac49f158d874e67cd14f3"
+    }
+  ]
+}

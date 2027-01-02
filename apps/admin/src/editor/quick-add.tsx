@@ -7,7 +7,7 @@ import type { EditorLocale } from './fields.tsx'
 import { HorizontalCardCarousel } from './oss-primitives.tsx'
 import { sectionName } from './section-catalog.ts'
 
-const POPULAR = ['Hero', 'FeatureStrip', 'ProductGrid', 'RichText', 'Faq']
+const POPULAR = ['Grid', 'Hero', 'FeatureStrip', 'ProductGrid', 'RichText', 'Faq']
 
 export function QuickAdd({ uiLocale, has, add }: { uiLocale: EditorLocale; has: (type: string) => boolean; add: (type: string) => void }) {
   const copy = uiLocale === 'en' ? en : zhCN
